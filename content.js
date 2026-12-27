@@ -629,7 +629,7 @@ const MEETS = {
 
 // Computational thinking. Each activity names the one skill it practises most, and says how: CT[id] = [skill, how].
 // The first four skills use the terms in MOE's Computing syllabus. The last two are common in schools elsewhere.
-// Labs have an entry only where a student really uses the skill. Five labs have none, and that is fine.
+// Labs have an entry only where a student really uses the skill. Some labs have none, and that is fine.
 const SKILLS = {
   break: ['Break it down', 'decomposition', 'Split a big problem into small ones that you can solve.'],
   pattern: ['Spot patterns', 'generalisation', 'Notice what repeats, and use it again somewhere new.'],
