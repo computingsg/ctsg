@@ -9,7 +9,7 @@
   const stars = id => { const r = saved[id], n = ACTIVITIES[id].qs.length; if (!r) return 0; const a = Object.values(r.q); return +r.play + +(a.length === n) + +(a.length === n && a.every(v => v === 1)); };
   const starText = id => '★'.repeat(stars(id)) + '☆'.repeat(3 - stars(id));
   const ref = id => { const [m, b] = id.split('-'); const idea = MAP.find(x => x.id === m); return { idea, band: BANDS[b - 1], title: idea.titles[b - 1], b: +b }; };
-  const ids = Object.keys(ACTIVITIES), link = id => ({ href: '#' + id });
+  const ids = BANDS.flatMap(b => MAP.map(m => `${m.id}-${b.id}`)).filter(id => ACTIVITIES[id]), link = id => ({ href: '#' + id });
 
   // Recorded voice clips: voice/<id>.mp3 for the opening, <id>-q1..3 for questions, <id>-idea for the summary.
   const player = new Audio(); let talking = null;
@@ -56,9 +56,9 @@
 
   function home() {
     document.title = 'SG computing thinkers';
-    const floors = [...BANDS].reverse().map(b => el('div', { class: 'floor' }, el('span', { class: 'level' }, b.short), MAP.map(m => {
+    const floors = BANDS.map(b => el('div', { class: 'floor' }, el('span', { class: 'level' }, b.short), MAP.map(m => {
       const id = `${m.id}-${b.id}`, t = m.titles[b.id - 1];
-      return ACTIVITIES[id] ? el('a', { class: 'win lit', ...link(id), 'aria-label': `${t}. ${b.name}. ${stars(id)} of 3 stars` }, el('span', {}, t), el('i', { 'aria-hidden': 'true' }, starText(id))) : el('div', { class: 'win', title: t + ' (planned)' }, el('span', {}, t));
+      return ACTIVITIES[id] ? el('a', { class: 'win lit', ...link(id), 'aria-label': `${t}. ${b.name}. ${stars(id)} of 3 stars` }, el('span', {}, t), el('i', { 'aria-hidden': 'true' }, starText(id))) : el('div', { class: 'win' }, el('span', {}, t), el('small', {}, 'Coming soon'));
     })));
     const live = b => ids.filter(id => id.endsWith('-' + b.id)), cast = ['aisyah-p', 'weiming-p', 'chloe-p', 'arjun-s', 'aisyah-s', 'priya-j'], tall = [150, 176, 200, 232, 246, 258];
     const labCard = id => el('a', { class: `subject b${LABS[id].b}`, ...link(id) }, el('img', { src: `art/${id}.webp`, alt: '', loading: 'lazy' }), el('span', {}, el('small', {}, `${LABS[id].subject} · ${BANDS[LABS[id].b - 1].short}`), el('b', {}, LABS[id].title)));
@@ -69,8 +69,8 @@
       el('section', { class: 'band', id: 'levels' }, el('h2', {}, 'Pick your level'), el('p', {}, 'Stay in one level and finish its path before you move up. New to computing? Start one level lower.'), el('div', { class: 'levels' }, BANDS.map((b, i) => el('article', { class: 'level-card b' + b.id }, el('a', { class: 'lead', ...toLevel(b.id), 'aria-label': b.name }, el('h3', {}, b.name.replace(/ (?=\d|to )/g, '\u00a0').replace('\u00a0', ' ')), KIDS[i].map(k => el('img', { src: `art/${k}.webp`, alt: '', loading: 'lazy' }))), live(b).map(id => el('a', { class: 'go', ...link(id) }, el('b', {}, ref(id).title), el('small', {}, `${ref(id).idea.name} · ${ACTIVITIES[id].time} min`), badge(id))), el('a', { class: 'go labs', ...toLevel(b.id) }, el('b', {}, 'Subject labs'), el('small', {}, labIds.filter(id => LABS[id].b === b.id).map(id => LABS[id].subject).join(', '))), el('div', { class: 'startrow' }, el('a', { class: 'btn', ...toLevel(b.id) }, `${path(b.id).some(done) ? 'Carry on' : 'Start'}: ${b.short}`)))))),
       el('section', { class: 'band subjects', id: 'subjects' }, el('div', { class: 'subjecttop' }, el('div', {}, el('h2', {}, 'Computing is in every subject'), el('p', { class: 'hook' }, 'How does a drum machine keep a beat? Why does a search miss half of history? Each lab starts with a question from a real lesson. Try your favourite subject first.')), el('img', { src: 'art/friends.webp', alt: 'The friends paint, make music, run, do an experiment and code with their robot.', loading: 'lazy' })), stage3.map(([n, bs]) => [el('h3', {}, n), el('div', { class: 'subjectgrid' }, labIds.filter(id => bs.includes(LABS[id].b)).map(labCard))]).flat()),
       el('section', { class: 'band cff' }, el('div', { class: 'cffrow' }, el('div', {}, el('h2', {}, 'Learn AI by making something good'), el('p', {}, 'Make a storybook. Train a recycling helper. Test an alarm that keeps seniors safe. At every step you also learn where AI goes wrong, and who should decide.'), el('a', { class: 'btn', href: '#code-for-fun' }, 'See the AI projects')), el('div', { class: 'trio', 'aria-hidden': 'true' }, ['aisyah-p', 'robot-p', 'priya-s'].map(k => el('img', { src: `art/${k}.webp`, alt: '', loading: 'lazy' }))))),
-      el('section', { class: 'band mapband' }, el('h2', {}, 'See how ideas grow'), el('p', {}, 'Every floor is a level. Every column is one big idea that comes back, a little deeper, as you go up. Lit windows are ready. Dark windows are planned.'),
-        el('div', { class: 'hdb', role: 'group', 'aria-label': 'Activity map' }, el('div', { class: 'roof', 'aria-hidden': 'true' }), floors, el('div', { class: 'floor deck' }, el('span', { class: 'level' }, 'Idea'), MAP.map(m => el('b', {}, m.name))))),
+      el('section', { class: 'band mapband' }, el('h2', {}, 'See how ideas grow'), el('p', {}, 'Start at the top with Primary 1 to 2 and read down to JC. Every column is one big idea that comes back, a little deeper, at each level.'),
+        el('div', { class: 'hdb', role: 'group', 'aria-label': 'Activity map' }, el('div', { class: 'floor deck' }, el('span', { class: 'level' }, 'Level'), MAP.map(m => el('b', {}, m.name))), floors)),
       el('section', { class: 'band journey', id: 'journey' }, el('h2', {}, 'The end of the journey'), el('p', {}, 'From guiding a robot in Primary 1 to proving a plan in JC 2. The friends grew up, and so did their questions. What will you make next?'),
         el('div', { class: 'platform' }, BANDS.map((b, k) => el('a', { class: 'board', ...toLevel(b.id), 'aria-label': b.name }, el('img', { src: `art/${cast[k]}.webp`, alt: '', loading: 'lazy', style: `--h:${tall[k]}` }), el('i', { class: 'dot' }), el('b', {}, b.short))))));
   }
@@ -145,7 +145,7 @@
         el('div', { class: 'levels' }, Object.entries(E21).map(([k, [n, d]]) => el('article', { class: 'ccbox ' + k }, el('h3', {}, n), el('p', {}, d), el('ul', { class: 'plain' }, ids.filter(i => CC[i][0] === k).sort((x, y) => ref(x).b - ref(y).b).map(i => el('li', {}, el('a', link(i), ref(i).title), ` (${ref(i).band.short})`)))))),
         el('h2', {}, 'Find your subject'), el('p', {}, 'Each lab takes about ten minutes and starts from something your subject already teaches. Use it as a starter, then go back to your lesson.'),
         labIds.map(id => el('details', { class: 'notes' }, el('summary', {}, `${LABS[id].subject}: ${LABS[id].title} · ${BANDS[LABS[id].b - 1].short}`), el('p', {}, el('a', link(id), 'Open the lab')), el('p', {}, el('b', {}, 'In your lesson: '), LABS[id].teach), el('p', {}, el('b', {}, 'The computing: '), LABS[id].how))),
-        el('h2', {}, 'How the spiral works'), el('p', {}, 'Students work through one level at a time, and each big idea returns at the next level. A student who finds an activity hard can go down one floor in the same column. An older student who is new to computing can start lower without missing anything.'),
+        el('h2', {}, 'How the spiral works'), el('p', {}, 'Students work through one level at a time, and each big idea returns at the next level. A student who finds an activity hard can go back one level in the same big idea. An older student who is new to computing can start lower without missing anything.'),
         el('h2', {}, 'All lesson notes'), BANDS.flatMap(b => [el('h3', {}, b.name), ...ids.filter(i => i.endsWith('-' + b.id)).map(id => el('details', { class: 'notes' }, el('summary', {}, `${ref(id).title} · ${ref(id).idea.name} · ${ACTIVITIES[id].time} min`), el('p', {}, el('a', link(id), 'Open the activity')), ...nearby(id), syllabus(id), notes(id)))])));
   }
 

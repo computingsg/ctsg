@@ -11,7 +11,8 @@ There is no build step. Open `index.html` in a browser, or serve the folder from
 | --- | --- |
 | `content.js` | Levels, the map of ideas, and the words, questions and teacher notes for each activity. `CC` holds the 21st Century Competencies challenge for each one. `MEETS` holds the few links to other subjects. |
 | `play.js` | The interactive part of the Steps and Codes activities |
-| `ai.js` | The interactive part of the Learning (AI) activities, and Why sorting pays |
+| `ai.js` | The interactive part of the Learning (AI) activities, and Why sorting pays (`sorting-6`) |
+| `think.js` | The interactive part of the Sorting, Networks and Rules activities |
 | `labs.js` | The 21 subject labs: a short thing to try for each school subject, with its lesson tip |
 | `app.js` | Pages, questions, stars and the read-aloud buttons |
 | `style.css` | The look. Each level has its own colour: `.b1` to `.b6`. |
@@ -23,7 +24,7 @@ There is no build step. Open `index.html` in a browser, or serve the folder from
 
 1. Add an entry to `ACTIVITIES` in `content.js`, with an id such as `sorting-3` (idea, then level 1 to 6). The title comes from `MAP`.
 2. Add a challenge with the same id to `CC`.
-3. Add a function with the same id to `PLAY` in `play.js` or `ai.js`. It draws into a box and calls `done()` when solved.
+3. Add a function with the same id to `PLAY` in `play.js`, `ai.js` or `think.js`. It draws into a box and calls `done()` when solved.
 4. Add its picture, `art/act-<id>.webp`, 504 by 334.
 5. Record the voice:
    ```
