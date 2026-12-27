@@ -37,6 +37,10 @@ To add a subject lab, copy an entry in `labs.js`, then add `art/lab-<id>.webp` a
 
 If you change words that are read aloud, delete the matching clip in `voice/` and record it again.
 
+## Before you push
+
+If you changed a `.js` or `.css` file, run `sh tools/stamp.sh`. It puts a new version number in `index.html`. Without it, the web host can serve an old script beside a new one for a few hours, and pages break.
+
 ## Choices to keep
 
 - A learner stays in one level and follows its path in order. `path()` in `app.js` takes big ideas and subject labs in turn. The view across all levels comes later on the home page.
