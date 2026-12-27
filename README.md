@@ -9,7 +9,7 @@ There is no build step. Open `index.html` in a browser, or serve the folder from
 
 | File | What it holds |
 | --- | --- |
-| `content.js` | Levels, the map of ideas, and the words, questions and teacher notes for each activity. `CC` holds the 21st Century Competencies challenge for each one. `MEETS` holds the few links to other subjects. |
+| `content.js` | Levels, the map of ideas, and the words, questions and teacher notes for each activity. `CC` holds the 21st Century Competencies challenge for each one. `CT` names the computational thinking skill that each one practises. `MEETS` holds the few links to other subjects. |
 | `play.js` | The interactive part of the Steps and Codes activities |
 | `ai.js` | The interactive part of the Learning (AI) activities, and Why sorting pays (`sorting-6`) |
 | `think.js` | The interactive part of the Sorting, Networks and Rules activities |
@@ -23,7 +23,7 @@ There is no build step. Open `index.html` in a browser, or serve the folder from
 ## Add an activity
 
 1. Add an entry to `ACTIVITIES` in `content.js`, with an id such as `sorting-3` (idea, then level 1 to 6). The title comes from `MAP`.
-2. Add a challenge with the same id to `CC`.
+2. Add a challenge with the same id to `CC`, and its thinking skill to `CT`.
 3. Add a function with the same id to `PLAY` in `play.js`, `ai.js` or `think.js`. It draws into a box and calls `done()` when solved.
 4. Add its picture, `art/act-<id>.webp`, 504 by 334.
 5. Record the voice:
@@ -41,6 +41,7 @@ If you change words that are read aloud, delete the matching clip in `voice/` an
 
 - A learner stays in one level and follows its path in order. `path()` in `app.js` takes big ideas and subject labs in turn. The view across all levels comes later on the home page.
 - A subject lab starts from a question that the subject really asks, and shows computing at work on it. Do not squeeze a subject into a computing exercise.
+- Name one computational thinking skill for each activity: the one a student really uses most. A lab gets one only if it is honest.
 - Girls lead the cast, and the characters grow up with the levels.
 - Obstacles are dark and paths are pale, in light and dark mode.
 - No activity sends anything to an online AI service. P1 to P3 activities do not ask pupils to use AI tools.

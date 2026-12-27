@@ -1,7 +1,7 @@
 // Writes the words for each voice clip as JSON: { "steps-1": "...", "steps-1-q1": "...", "steps-1-idea": "..." }.
 // Usage: node tools/voice-text.js > clips.json
 const fs = require('fs'), path = require('path');
-const { ACTIVITIES, CC, LABS } = new Function(['content.js', 'labs.js'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n') + ';return { ACTIVITIES, CC, LABS };')();
+const { ACTIVITIES, CC, CT, LABS, SKILLS } = new Function(['content.js', 'labs.js'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n') + ';return { ACTIVITIES, CC, CT, LABS, SKILLS };')();
 const speak = t => t.replace(/n² \+ n \+ 41/g, 'n squared plus n plus 41').replace(/hour >= 18/g, 'hour is at least 18').replace(/\(not A\) and \(not B\)/g, 'not A, and not B').replace(/“not \(A or B\)”/g, 'not, open bracket, A or B, close bracket').replace(/\$(\d+)/g, '$1 dollars').replace(/(\d) cm\b/g, '$1 centimetres').replace(/ − /g, ' minus ').replace(/HDB/g, 'H D B').replace(/妈妈, menulis or மீன்/g, 'Chinese, Malay or Tamil').replace(/Syonan-to/g, 'Show-nan toe').replace(/\bDNA\b/g, 'D N A').replace(/\bGIS\b/g, 'G I S').replace(/\bAI\b/g, 'A I').replace(/18\/24/g, '18 out of 24').replace(/ŷ = 20 \+ 3x/g, 'y hat equals 20 plus 3 x').replace(/y − ŷ/g, 'y minus y hat')
   .replace(/\(10, 47\)/g, '10, 47').replace(/−p log₂ p/g, 'minus p, log base 2 of p').replace(/n log₂ n/g, 'n, log base 2 of n').replace(/log₂/g, 'log base 2 of').replace(/49 \+ 48 \+ … \+ 1/g, '49 plus 48, and so on, plus 1')
   .replace(/r = 0\.9/g, 'r equals 0.9').replace(/n = /g, 'n equals ').replace(/([A-D]) = 0\b/g, '$1 is zero').replace(/B = 10,/g, 'B is one zero,').replace(/C = 110/g, 'C is one one zero').replace(/D = 111/g, 'D is one one one').replace(/B = 01/g, 'B is zero one').replace(/C = 1\b/g, 'C is one')
@@ -18,6 +18,7 @@ for (const [id, a] of Object.entries(ACTIVITIES)) {
   });
   out[id + '-idea'] = speak(a.idea);
   out[id + '-together'] = speak(CC[id][1]);
+  out[id + '-ct'] = speak(`${SKILLS[CT[id][0]][0]}. ${CT[id][1]}`);
 }
 for (const [id, l] of Object.entries(LABS)) { out[id] = speak(l.hook); out[id + '-how'] = speak(l.how); }
 // Lab names have no number, so voice.py needs the level: it reads "_slow".
