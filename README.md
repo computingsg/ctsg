@@ -3,7 +3,7 @@ Computational Thinking for Singapore
 
 A free website with computing, coding and AI activities for every student in Singapore, from Primary 1 to JC 2, with notes for teachers.
 
-There is no build step. Open `index.html` in a browser, or serve the folder from any web host.
+There is no build step. Serve the folder from any web host. To try it on your own computer, run `python3 -m http.server` in the folder and open http://localhost:8000. The coding pages do not work if you open `index.html` as a file.
 
 ## What is where
 
@@ -14,6 +14,11 @@ There is no build step. Open `index.html` in a browser, or serve the folder from
 | `ai.js` | The interactive part of the Learning (AI) activities, and Why sorting pays (`sorting-6`) |
 | `think.js` | The interactive part of the Sorting, Networks and Rules activities |
 | `labs.js` | The 21 subject labs: a short thing to try for each school subject, with its lesson tip |
+| `practice.js` | The puzzle makers for endless practice: `GEN` has one for each activity, at three levels |
+| `missions.js` | The 24 coding missions (`MISSIONS`) and the playground examples (`EXAMPLES`) |
+| `code.js` | The code editor: blocks, Python, running, checking, stepping and plain-word error messages |
+| `code-worker.js` | Runs the student's Python in the background, with a small `turtle` for drawing |
+| `vendor/` | Pyodide (Python for the browser) and Blockly (blocks), with their licences |
 | `app.js` | Pages, questions, stars and the read-aloud buttons |
 | `style.css` | The look. Each level has its own colour: `.b1` to `.b6`. |
 | `art/` | Characters and scenes. Characters have an age: `-p` primary, `-s` secondary, `-j` JC. `act-*` is the picture for an activity and `lab-*` for a subject lab. |
@@ -35,6 +40,10 @@ There is no build step. Open `index.html` in a browser, or serve the folder from
 
 To add a subject lab, copy an entry in `labs.js`, then add `art/lab-<id>.webp` and record the voice in the same way.
 
+To add a coding mission, copy an entry in `missions.js`. The page compares what the student's program does with what `solution` does, so check that `start` does not pass and that `solution` does. A drawing mission needs a preview, `art/<id>.svg`.
+
+A puzzle maker returns a question, the answer, a hint and `traps` or option tips: the wrong answers that a common mistake gives, each with a hint about that mistake. For P1 to P4 the question is a fixed sentence in `STEMS`, so that it has a voice clip.
+
 If you change words that are read aloud, delete the matching clip in `voice/` and record it again.
 
 ## Before you push
@@ -49,8 +58,8 @@ If you changed a `.js` or `.css` file, run `sh tools/stamp.sh`. It puts a new ve
 - Girls lead the cast, and the characters grow up with the levels.
 - Obstacles are dark and paths are pale, in light and dark mode.
 - No activity sends anything to an online AI service. P1 to P3 activities do not ask pupils to use AI tools.
-- No login. Progress stays on the student's device.
+- No login. Progress and code stay on the student's device. Code runs in the student's own browser.
 
 ## Credits
 
-The activities are original. The idea of a ladder from puzzles to code is inspired by Germany's BWINF; no BWINF task is copied. The pictures were made with ChatGPT. The voice is Kokoro (`af_heart`). This is a community project, not an official MOE or IMDA site.
+The activities are original. The idea of a ladder from puzzles to code is inspired by Germany's BWINF; no BWINF task is copied. The pictures were made with ChatGPT. The voice is Kokoro (`af_heart`). Python runs with Pyodide and the blocks are Blockly; see `vendor/README.md`. This is a community project, not an official MOE or IMDA site.
