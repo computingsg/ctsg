@@ -24,6 +24,7 @@ There is no build step. Serve the folder from any web host. To try it on your ow
 | `art/` | Characters and scenes. Characters have an age: `-p` primary, `-s` secondary, `-j` JC. `act-*` is the picture for an activity and `lab-*` for a subject lab. |
 | `voice/` | Recorded read-aloud clips |
 | `tools/` | Scripts that write and record the voice clips |
+| `fonts/` | Nunito and Baloo 2, kept here so that pages load nothing from another company |
 
 ## Add an activity
 
@@ -63,3 +64,7 @@ If you changed a `.js` or `.css` file, run `sh tools/stamp.sh`. It puts a new ve
 ## Credits
 
 The activities are original. The idea of a ladder from puzzles to code is inspired by Germany's BWINF; no BWINF task is copied. The pictures were made with ChatGPT. The voice is Kokoro (`af_heart`). Python runs with Pyodide and the blocks are Blockly; see `vendor/README.md`. This is a community project, not an official MOE or IMDA site.
+
+## Licence
+
+CC BY-SA 4.0, except Blockly, Pyodide and the fonts, which keep their own licences. See `LICENSE`.
