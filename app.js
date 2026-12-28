@@ -116,7 +116,7 @@
   const skill = id => SKILLS[CT[id][0]];
 
   function home() {
-    document.title = 'SG computing thinkers';
+    document.title = 'SG Computing Thinkers';
     const floors = BANDS.map(b => el('div', { class: 'floor' }, el('span', { class: 'level' }, b.short), MAP.map(m => {
       const id = `${m.id}-${b.id}`, t = m.titles[b.id - 1];
       return ACTIVITIES[id] ? el('a', { class: 'win lit', ...link(id), 'aria-label': `${t}. ${b.name}. ${stars(id)} of 3 stars` }, el('span', {}, t), el('i', { 'aria-hidden': 'true' }, starText(id))) : el('div', { class: 'win' }, el('span', {}, t), el('small', {}, 'Coming soon'));
@@ -174,8 +174,9 @@
       const bs = order.map(k => btn(q.opts[k], () => { if (over) return; bs.forEach(b => b.classList.remove('right', 'wrong')); bs[order.indexOf(k)].classList.add(k === q.a ? 'right' : 'wrong'); mark(k === q.a); }, 'opt'));
       box.append(el('div', { class: 'opts' }, bs));
     } else {
-      const inp = el('input', { id: `${id}-q${i}`, inputmode: 'numeric', size: 6, autocomplete: 'off' });
-      box.append(el('form', { class: 'row', onsubmit: e => { e.preventDefault(); const v = inp.value.trim(); if (!/^-?\d+$/.test(v)) return over || tell(out, 'Type a whole number.', 'try'); mark(+v === q.num); } }, el('label', { for: inp.id }, 'Answer'), inp, el('button', { class: 'btn' }, 'Check')));
+      // A phone's number pad has no minus sign, so a question with a negative answer gets the full keyboard.
+      const inp = el('input', { id: `${id}-q${i}`, inputmode: q.num < 0 ? 'text' : 'numeric', size: 6, autocomplete: 'off' });
+      box.append(el('form', { class: 'row', onsubmit: e => { e.preventDefault(); const v = inp.value.trim().replace(/[−–]/, '-').replace(/[,\s]/g, ''); if (!/^-?\d+$/.test(v)) return over || tell(out, 'Type a whole number.', 'try'); mark(+v === q.num); } }, el('label', { for: inp.id }, 'Answer'), inp, el('button', { class: 'btn' }, 'Check')));
     }
     box.append(out, again); return box;
   }
