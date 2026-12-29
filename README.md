@@ -67,4 +67,4 @@ The activities are original. The idea of a ladder from puzzles to code is inspir
 
 ## Licence
 
-CC BY-SA 4.0, except Blockly, Pyodide and the fonts, which keep their own licences. See `LICENSE`.
+CC BY-NC-SA 4.0, except Blockly, Pyodide and the fonts, which keep their own licences. See `LICENSE`.
