@@ -129,6 +129,21 @@ const MISSIONS = {
     teach: 'A greedy method that can be proved with an exchange argument. The second check defeats “earliest start first”, and the last one defeats “shortest first”.' },
 };
 // Programs to open in the free playground.
+// What a student can do after the four missions of a level, and a new case to check it. Level 1 comes first. Shown on the For teachers page.
+const CODING = [
+  { aim: 'Join move and turn blocks to draw a path, and use a repeat block for steps that come again. Before pressing Run, say where the robot will stop and which way it will face. Mend the block that is wrong.',
+    check: 'On paper, turn the robot to face another way at the start. The pupil says which blocks must change so that it still reaches the end of the path, and which way it faces when it stops.' },
+  { aim: 'Draw a pattern with a repeat block and a number that changes each time round. Put a loop inside a loop when a repeated shape repeats.',
+    check: 'The flower has six squares with a turn of 60 degrees between them. The pupil changes it to eight squares, works out the new turn (45 degrees) and explains why the inside loop still repeats four times.' },
+  { aim: 'Ask for input, keep it in a variable and work with it. Put a decision inside a loop, and check what the program prints against a sum done by hand, at the edges too.',
+    check: 'The pupil writes a program that packs items into boxes of 4 and prints the full boxes and the items left over. The pupil works out the answers for 13, 12 and 0 by hand first (3 and 1, 3 and 0, 0 and 0), then runs it.' },
+  { aim: 'Write a function that takes inputs and returns a result. Loop over a list or draw with parameters, and test the function on the smallest input that makes sense.',
+    check: 'The student changes “Wet days” so that the function counts the days with more rain than a limit that is passed in. The student tests a day exactly at the limit and an empty list, and explains why the function returns the count and does not print it.' },
+  { aim: 'Break a task on data into functions, and state what each one expects, such as a sorted list. Test with empty lists and repeated values, and keep within a limit on the work done.',
+    check: 'The student merges the sorted lists 2, 4 and 2, 3 into 2, 2, 3, 4, keeping both 2s, then tests an empty list. Ask how many comparisons the merge made (3) and why it never looks back.' },
+  { aim: 'Turn an algorithm into code and give the argument for it. Explain why it ends, what it costs and where it stops working, and check it against a slow, simple method on small cases.',
+    check: '“Fill the court” finds the most bookings. Change the goal to the most income. The student gives a case where the old rule loses, checks small cases by trying every set of bookings, and says what the function now promises.' },
+];
 const EXAMPLES = {
   'Firework': 'from turtle import *\n\ncolours = ["red", "orange", "gold", "green", "blue", "purple"]\nbgcolor("navy")\npenup()\ngoto(-90, 0)\npendown()\nfor i in range(36):\n    color(colours[i % 6])\n    forward(180)\n    left(170)',
   'Guess my number': 'import random\n\nsecret = random.randint(1, 20)\nguess = 0\ntries = 0\nwhile guess != secret:\n    guess = int(input("Guess a number from 1 to 20: "))\n    tries = tries + 1\n    if guess < secret:\n        print("Too small")\n    elif guess > secret:\n        print("Too big")\nprint("You got it in", tries, "tries!")',
