@@ -326,7 +326,7 @@ const ACTIVITIES = {
       { q: 'You sort 31, 14 and 22 by the ones digit, from small to big. Which ticket comes first?', opts: ['31', '14', '22'], a: 0, hint: 'Look only at the last digit of each ticket.', why: '31 ends in 1, which is the smallest ones digit.' },
       { q: 'Tickets now go up to 999. How many times must you use the trays: once for each digit?', num: 3, hint: 'How many digits does 999 have?', why: 'Ones, tens and hundreds make 3 rounds.' },
     ],
-    idea: 'Trays sort things by one digit at a time, without comparing two numbers. If the slips go back into one pile each time, the digit that matters most must go last.',
+    idea: 'Trays sort things by one digit at a time, without comparing two numbers. If the tickets go back into one pile each time, the digit that matters most must go last.',
     next: 'Next, you will find one thing in a group by asking as few questions as you can.',
     maths: 'Place value, and ordering two-digit numbers', links: [['p1t01', 'Tens and Ones: Place Value']],
     teach: { aim: 'Sort numbers with place value, and explain why the order of the steps matters.',
