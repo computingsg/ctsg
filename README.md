@@ -16,7 +16,7 @@ There is no build step. Serve the folder from any web host. To try it on your ow
 | `labs.js` | The 21 subject labs: a short thing to try for each school subject, with its lesson tip |
 | `practice.js` | The puzzle makers for endless practice: `GEN` has one for each activity, at three levels. `FIG` holds the drawings that `checks.js` uses too. |
 | `checks.js` | The check for each activity and for the coding missions of each level (`CHECKS`): a question on a new case, with its answers, what to ask if it goes wrong, another case, and what to leave out to make time. Teachers see it on their pages, on the class screen and on paper. |
-| `missions.js` | The 24 coding missions (`MISSIONS`), the coding outcome for each level (`CODING`) and the playground examples (`EXAMPLES`) |
+| `missions.js` | The 24 coding missions (`MISSIONS`), the coding outcome for each level (`CODING`), the six Build with AI studios for teachers (`STUDIOS`) and the playground examples (`EXAMPLES`) |
 | `packs.js` | The paper packs (`PACKS`): for one lesson at each level, the pages that a class without devices needs, with a guide for the teacher. They print from the lesson’s card on the pages for teachers. |
 | `code.js` | The code editor: blocks, Python, running, checking, stepping and plain-word error messages |
 | `code-worker.js` | Runs the student's Python in the background, with a small `turtle` for drawing |
@@ -48,6 +48,8 @@ To add a coding mission, copy an entry in `missions.js`. The page compares what 
 
 To add a paper pack, add an entry to `PACKS` in `packs.js` with the id of the activity. `pages` lists what to print and how many copies, `lesson` has the steps with their minutes, which add up to the activity’s time, `answers()` has the answers, and `sides()` the pages for the class. Take the maps, sentences and data from the interactive part, so that paper and screen agree. Keep each page to one side of A4, and draw every line in black, because a photocopy of a photocopy loses a grey one. Then name the pack in `unplugged`, in the activity’s `teach`.
 
+A studio in `STUDIOS` is a plan for teachers: the class plans a small program, an AI tool builds it, and the class tests and changes it. Its `ask` and `change` are requests that were run exactly as written, and the tests in the plan are the ones the built program passed. If you change a request, run it again and repeat those tests before you push. Each studio opens at `#studio-1` to `#studio-6`, and on the pages for teachers at `#teachers-4-studio` or `#teachers-all-studio-4`.
+
 A puzzle maker returns a question, the answer, a hint and `traps` or option tips: the wrong answers that a common mistake gives, each with a hint about that mistake. For P1 to P4 the question is a fixed sentence in `STEMS`, so that it has a voice clip.
 
 If you change words that are read aloud, delete the matching clip in `voice/` and record it again. The voice says a lone capital A as “uh”, so `tools/voice-text.js` spells the letter “eigh” for it. Write AI as it is: the voice says it correctly.
@@ -67,7 +69,8 @@ If you changed a `.js` or `.css` file, run `sh tools/stamp.sh`. It puts a new ve
 - Obstacles are dark and paths are pale, in light and dark mode.
 - Every game can be played by touch, by keyboard and with a screen reader. When a game draws its buttons again, `app.js` gives the focus to the new button with the same name, or to the nearest one. `robotGrid()` in `play.js` says its map in words, row by row. Give any new picture that a learner must read the same: words, a list or a table.
 - On a phone, the trail folds to one line that opens into the names, and “Play now” (“Start” from Secondary 1) brings the game to the top of the screen.
-- No activity sends anything to an online AI service. P1 to P3 activities do not ask pupils to use AI tools.
+- No page of this site sends anything to an online AI service. P1 to P3 activities do not ask pupils to use AI tools.
+- A studio is a plan for teachers, not a page for learners. The teacher takes its request to an AI tool that the school has approved. Through Primary 6 the teacher works the tool, and every studio has a paper version that needs no device.
 - No login. Progress and code stay on the student's device. Code runs in the student's own browser.
 
 ## Credits

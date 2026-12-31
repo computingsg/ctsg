@@ -168,6 +168,20 @@
         el('div', { class: 'platform' }, BANDS.map((b, k) => el('a', { class: 'board', ...toLevel(b.id), 'aria-label': b.name }, el('img', { src: `art/${cast[k]}.webp`, alt: '', loading: 'lazy', style: `--h:${tall[k]}` }), el('i', { class: 'dot' }), el('b', {}, b.short))))));
   }
 
+  // ---------- Build with AI ----------
+  // One studio for each level, from STUDIOS: plan on paper, build, test, change, then a check without AI.
+  const cap = t => t[0].toUpperCase() + t.slice(1), studioOf = id => (/^studio-[1-6]$/.test(id) ? STUDIOS[id[7] - 1] : null);
+  // A request for an AI tool, shown so that it can be copied word for word.
+  const request = (text, label) => { const pre = el('pre', { class: 'request' }, text), said = el('span', { class: 'quiet', role: 'status' }); return el('div', { class: 'askbox' }, pre, el('div', { class: 'row' }, btn('Copy', async () => { try { await navigator.clipboard.writeText(text); tell(said, 'Copied.'); } catch { getSelection().selectAllChildren(pre); tell(said, 'Selected. Now copy it.'); } }, 'btn alt', { 'aria-label': label }), said)); };
+  const doFirst = s => s.after.flatMap((id, k) => [k ? ' and ' : '', '“', el('a', link(id), nameOf(id)), '”']);
+  const studioSteps = (s, b, check) => el('ol', {}, el('li', {}, el('b', {}, 'Plan on paper. '), s.plan), el('li', {}, el('b', {}, 'Build. '), s.build, request(s.ask, 'Copy the request'), s.run || ''), el('li', {}, el('b', {}, 'Test. '), s.test), el('li', {}, el('b', {}, 'Change. '), s.alter, request(s.change, 'Copy the change request'), s.then),
+    el('li', {}, el('b', {}, `Check each ${b < 4 ? 'pupil' : 'student'} alone, without AI. `), check));
+  const studioEnd = s => [el('p', {}, el('b', {}, 'Without an AI tool: '), s.paper), el('p', {}, el('b', {}, 'Keep: '), s.keep)];
+  const studio = (s, i) => el('details', { class: 'notes unit', id: `studio-${i + 1}` }, el('summary', {}, `${BANDS[i].name}: ${s.title} (${s.time})`), printRow(`studio-${i + 1}`), el('p', {}, s.what, ' Do ', ...doFirst(s), ' first.'),
+    el('p', {}, el('b', {}, 'Learning outcome: '), s.aim), el('p', {}, el('b', {}, 'You need: '), s.need), studioSteps(s, i + 1, s.check), ...studioEnd(s));
+  const studioCard = (b, small) => { const s = STUDIOS[b - 1], id = 'studio-' + b; return el('article', { class: 'lesson b' + b, 'data-card': id }, cover(el('span', { class: 'pic right' }, el('img', { src: `art/scene-${b}.webp`, alt: '', loading: 'lazy' })), small, el('a', { href: '#' + id }, s.title), s.time, ['Before it: ', ...doFirst(s)]), outcheckOf(s), printRow(id),
+    el('details', { class: 'notes' }, el('summary', {}, 'Studio plan and the words to type'), el('p', {}, s.what), el('p', {}, el('b', {}, 'You need: '), s.need), studioSteps(s, b, 'Use the check above.'), ...studioEnd(s))); };
+
   // The Code for Fun track: AI projects for primary and secondary, with responsible use built in.
   function codeForFun() {
     document.title = 'AI for good';
@@ -185,7 +199,16 @@
           ['Meet the user.', 'Talk to the people who have the problem. Write: who, what goes wrong, how often.'], ['Does it need AI?', 'List three ideas without AI first, such as a sign, a checklist or a timetable. Choose AI only if a pattern is hard to write as a rule.'],
           ['Learn from examples.', 'Do “Blue bin helper”. Discuss what makes a good set of examples.'], ['Collect data.', 'Gather at least 40 varied examples and set 10 aside for testing.'], ['Build.', 'Train a simple model, or use the nearest-neighbour method on paper or in a spreadsheet.'],
           ['Test.', 'Do “The fall alarm”. Then count each kind of mistake for each group of users.'], ['Plan for harm.', 'Decide what happens when the AI is unsure, who is responsible, and how people agree to take part or say no.'], ['Pitch.', 'Give a three-minute demo to a real user. Include one failure.']], 'a demo, a table of mistakes, and a decision: use it, change it, or do not use AI.'),
+        el('h2', { id: 'studios' }, 'Build with AI: a studio for each level'), el('p', {}, 'In a studio, the class plans a small program on paper and an AI tool builds it. The class tests it, asks for one change and tests again. Each student then does a check alone, without AI.'),
+        el('ul', { class: 'plain' }, [['Who works the AI tool:', 'from Primary 1 to Primary 6, the teacher does, on the class screen, and pupils say what to type. From Secondary 1, students may work a tool that the school has approved for their age. If there is none, the teacher works it.'],
+          ['What goes in:', 'only the made-up data in the plan. Nobody gives the tool a real name, a photo or any other personal detail.'], ['Predict first:', 'before each test, students say what they expect to see. Then they compare.'],
+          ['If the first build works:', 'go on to the change, then run one earlier test again to see that nothing else broke.'],
+          ['The requests:', 'each one has been run in one AI tool, and the program it built passed the tests in its plan. Another tool, or another run, can build something different, so run the request yourself before the lesson.'],
+          ['Python:', ['the plans for Secondary 1 to 2 and JC 1 to 2 give Python programs. They run in Python 3, and on this site’s ', el('a', { href: '#code' }, 'Code page'), '.']],
+          ['No AI tool:', 'every plan has a paper version that needs no device.']].map(([b, t]) => el('li', {}, el('b', {}, b + ' '), t))),
+        STUDIOS.map(studio),
         el('h2', {}, 'Right for each age'), el('ul', { class: 'plain' }, [['P1 to P3:', 'pupils do not use AI tools. They learn on paper or with the class screen that machines learn from examples and make mistakes.'], ['P4 to P6:', 'pupils use only tools made for education, with a teacher present. The storybook helper on this site is a practice helper that runs on the page and sends nothing out.'], ['Secondary and JC:', 'students may use AI in set tasks. They say where they used it, and check it.']].map(([b, t]) => el('li', {}, el('b', {}, b + ' '), t))),
+        el('p', {}, 'In a studio, the teacher is the one who uses the AI tool at every primary level.'),
         el('p', {}, 'The two primary lines follow ', el('a', { href: 'https://www.moe.gov.sg/news/forum-letter-replies/20260413-schools-introduce-ai-in-approach-that-is-age-and-development-appropriate' }, 'MOE’s approach to AI by age'), '. The line for secondary and JC is this site’s own suggestion. The projects respond to the ', el('a', { href: 'https://www.mddi.gov.sg/newsroom/-speech-by-mos-rahayu-mahzam-at-the-committee-of-supply-debate-2026/' }, '2027 update to Code for Fun'), ', which adds AI skills. They are community ideas, not official Code for Fun lessons.')));
   }
 
@@ -226,6 +249,8 @@
     el('div', { class: 'row checkrow' }, el('a', { class: 'btn', href: '#check-' + id, 'aria-label': `Show to the class: ${name}` }, 'Show to the class'), self === top ? btn('Print slips', () => printSlips(id), 'btn alt', { 'aria-label': `Print slips for ${who}s: ${name}` }) : null),
     el('details', { class: 'notes' }, el('summary', {}, 'Answers and another case'), el('ol', { class: 'qparts' }, c.parts.map((p, i) => el('li', {}, el('b', { class: 'let' }, LETTER[i]), el('div', {}, rich(p[1]))))), forTeacher(c))); };
   const outcheck = id => el('div', { class: 'outcheck' }, aimOf(aimFor(id)), checkBox(id));
+  // A studio keeps its check in STUDIOS, as one piece of text for the teacher.
+  const outcheckOf = s => el('div', { class: 'outcheck' }, aimOf(s), el('div', { class: 'check' }, el('h4', { html: TICK + 'Check with a new case' }), el('p', {}, s.check)));
   // Each question with its answer and the reason. The letters are the ones on the printed sheet for pupils.
   const answersOf = id => el('ol', { class: 'answers' }, ACTIVITIES[id].qs.map((q, i) => el('li', {}, q.q, ' ', el('b', {}, q.opts ? `${'ABC'[optsOrder(id, q, i).indexOf(q.a)]}. ${q.opts[q.a]}.` : `${q.num}.`), ' ', q.why)));
   const stepsOf = id => (SHORT[id].length > 1 ? 'steps ' : 'step ') + SHORT[id].join(' and ');
@@ -243,11 +268,11 @@
   const SAYS = { go: () => 'go forward', rt: () => 'turn right', lt: () => 'turn left', fd: x => `go forward ${said(x)}`, left: x => `turn left ${x} degrees`, right: x => `turn right ${x} degrees`, col: x => `use ${x}`, set: (x, y) => `set ${x} to ${said(y)}`, chg: (x, y) => `change ${x} by ${said(y)}`, print: x => `print ${said(x)}`, print2: (x, y) => `print ${said(x)} and then ${said(y)}`, rep: x => `repeat ${x} times`, for: (x, y, z) => `count ${x} from ${y} to ${z}` };
   const inWords = list => el('ul', { class: 'inwords' }, list.flatMap(([t, ...a]) => (t === 'if' ? [el('li', {}, `if ${said(a[0])}`, inWords(a[1])), el('li', {}, 'else', inWords(a[2]))] : [el('li', {}, SAYS[t](...a), t === 'rep' ? inWords(a[1]) : t === 'for' ? inWords(a[3]) : '')])));
   const lines = n => el('div', { class: 'lines' }, Array.from({ length: n }, () => el('i'))), room = mm => el('div', { class: 'room', style: `height:${mm}mm` });
-  const levelIs = id => (MISSIONS[id] ? +id[5] : levelOf(id)), nameOf = id => (MISSIONS[id] ? MISSIONS[id].title : titleOf(id));
+  const levelIs = id => (MISSIONS[id] ? +id[5] : studioOf(id) ? +id[7] : levelOf(id)), nameOf = id => (MISSIONS[id] || studioOf(id))?.title || titleOf(id);
   function sheet(id, forPupils) {
-    const a = ACTIVITIES[id], L = LABS[id], m = MISSIONS[id], b = levelIs(id), who = learner(b), site = el('b', {}, `computing.sg/ctsg/#${id}`), p = (...t) => el('p', {}, ...t), part = (t, ...kids) => [el('h2', {}, t), ...kids], cols = (...parts) => el('div', { class: 'sheetcols' }, parts.map(x => el('div', {}, ...x)));
-    const kind = a ? `Big idea: ${ref(id).idea.name}` : L ? `${L.subject} lab` : `Coding mission ${id[7]} of 4 (${KIND(b)})`, time = a ? `${a.time} minutes` : L ? 'About 10 minutes' : '';
-    const top_ = el('div', { class: 'sheettop' }, el('div', {}, forPupils ? el('div', { class: 'whose' }, ['Name', 'Class', 'Date'].map(t => el('span', {}, t))) : '', el('small', {}, [BANDS[b - 1].name, kind, time].filter(Boolean).join(' · ')), el('h1', {}, nameOf(id)), el('p', { class: 'story' }, m ? storyOf(m) : (a || L).hook)), el('img', { src: 'art/' + (m ? missionPic(id) : L ? id + '.webp' : `act-${id}.webp`), alt: '' }));
+    const a = ACTIVITIES[id], L = LABS[id], m = MISSIONS[id], S = studioOf(id), b = levelIs(id), who = learner(b), site = el('b', {}, `computing.sg/ctsg/#${id}`), p = (...t) => el('p', {}, ...t), part = (t, ...kids) => [el('h2', {}, t), ...kids], cols = (...parts) => el('div', { class: 'sheetcols' }, parts.map(x => el('div', {}, ...x)));
+    const kind = a ? `Big idea: ${ref(id).idea.name}` : S ? 'Build with AI' : L ? `${L.subject} lab` : `Coding mission ${id[7]} of 4 (${KIND(b)})`, time = a ? `${a.time} minutes` : S ? S.time : L ? 'About 10 minutes' : '';
+    const top_ = el('div', { class: 'sheettop' }, el('div', {}, forPupils ? el('div', { class: 'whose' }, ['Name', 'Class', 'Date'].map(t => el('span', {}, t))) : '', el('small', {}, [BANDS[b - 1].name, kind, time].filter(Boolean).join(' · ')), el('h1', {}, nameOf(id)), el('p', { class: 'story' }, S ? S.what : m ? storyOf(m) : (a || L).hook)), el('img', { src: 'art/' + (S ? `scene-${b}.webp` : m ? missionPic(id) : L ? id + '.webp' : `act-${id}.webp`), alt: '', class: S ? 'right' : null }));
     const sides = forPupils ? pupilSides() : teacherSides(); sides[0].unshift(top_); sides.at(-1).push(el('p', { class: 'sheetfoot' }, 'SG Computing Thinkers, computing.sg/ctsg. Free to share and adapt for non-commercial use, with credit, under CC BY-NC-SA 4.0.'));
     return el('div', { class: `sheet b${b} ${forPupils ? 'forpupils' + (b < 3 ? ' young' : '') : 'forteacher'}` }, sides.map(x => el('div', { class: 'side' }, ...x)));
 
@@ -261,6 +286,7 @@
       [...part('3. Test it', el('table', {}, el('tr', {}, ['What I tried', 'What I expected', 'What happened'].map(t => el('th', {}, t))), [1, 2, 3, 4].map(() => el('tr', {}, el('td'), el('td'), el('td'))))), ...part('4. Explain it', p('What did you change to make it work, and why?'), lines(7))]];
     }
     function teacherSides() {
+      if (S) return [[outcheckOf(S), cols(part('You need', p(cap(S.need)), p('Do ', ...doFirst(S), ' first.')), part('1. Plan on paper', p(S.plan)), part('Without an AI tool', p(S.paper)), part('Keep', p(cap(S.keep)))), ...part('2. Build', p(S.build), el('pre', {}, S.ask), S.run ? p(S.run) : ''), ...part('3. Test', p(S.test)), ...part('4. Change', p(S.alter), el('pre', {}, S.change), p(S.then)), ...part(`5. Check each ${who} alone, without AI`, p('Use the new case at the top of this plan.'))]];
       const needs = a ? p('One device for each pair, open at ', site, `. A ${who} sheet and a pencil for each ${who}. There is no login.`) : L ? p('The class screen, or one device for each pair, open at ', site, '. There is no login.') : p(`One device for each ${who} or pair, open at `, site, '. The first run downloads about 6 MB, so open it once on each device before the lesson.');
       if (a) { const t = a.teach; return [[aimOf(t), cols(part('You need', needs), part(`Lesson plan (${a.time} minutes)`, el('ol', {}, t.lesson.map(x => el('li', {}, x))), shortOf(id)), part('Without devices', p(t.unplugged)), part('Ask', el('ul', {}, t.ask.map(x => el('li', {}, x)))), part('Watch for', p(t.watch)), part('Computational thinking', p(el('b', {}, `${skill(id)[0]} (${skill(id)[1]}). `), CT[id][1])), part(`Try it together: ${E21[CC[id][0]][0]}`, p(CC[id][1]), p(el('b', {}, 'Look for: '), CC[id][2])), part('Maths in this', p(a.maths + '.'), syllabus(id))),
         ...part('Questions and answers', answersOf(id)), ...part('Remember', p(a.idea))], checkSide(id)]; }
@@ -300,7 +326,7 @@
     for (const x of sides) x.hidden = false; paper.classList.remove('measure'); print();
   }
   const printSheet = (id, forPupils) => printOut(sheet(id, forPupils), `${nameOf(id)} (${forPupils ? learner(levelIs(id)) + ' sheet' : 'for the teacher'})`), printSlips = id => printOut(slips(id), `${checkName(id)} (slips for the class)`);
-  const printRow = id => { const who = learner(levelIs(id)), t = `Print this ${MISSIONS[id] ? 'mission' : isLab(id) ? 'lab' : 'lesson'}`; return self === top ? el('div', { class: 'row printrow' }, btn(t, () => printSheet(id), 'btn alt', { 'aria-label': `${t}: ${nameOf(id)}` }), btn(`Print ${who} sheet`, () => printSheet(id, true), 'btn alt', { 'aria-label': `Print ${who} sheet: ${nameOf(id)}` }), PACKS[id] ? btn('Print paper pack', () => printOut(pack(id), `${nameOf(id)} (paper pack)`), 'btn alt', { 'aria-label': `Print paper pack: ${nameOf(id)}` }) : '') : ''; };
+  const printRow = id => { const S = studioOf(id), who = learner(levelIs(id)), t = `Print this ${S ? 'plan' : MISSIONS[id] ? 'mission' : isLab(id) ? 'lab' : 'lesson'}`; return self === top ? el('div', { class: 'row printrow' }, btn(t, () => printSheet(id), 'btn alt', { 'aria-label': `${t}: ${nameOf(id)}` }), S ? '' : btn(`Print ${who} sheet`, () => printSheet(id, true), 'btn alt', { 'aria-label': `Print ${who} sheet: ${nameOf(id)}` }), PACKS[id] ? btn('Print paper pack', () => printOut(pack(id), `${nameOf(id)} (paper pack)`), 'btn alt', { 'aria-label': `Print paper pack: ${nameOf(id)}` }) : '') : ''; };
 
   function activity(id) {
     const a = ACTIVITIES[id], r = ref(id), stage = gameBox();
@@ -337,7 +363,7 @@
 
   // Each lesson has an address on the teacher pages. #teachers-4-learning opens its plan on the page for that level, and #teachers-all-learning-4 opens it in the guide.
   // What was open and the link that was pressed stay with the page in the browser's history, so that Back returns to the same place.
-  const TOPICS = [...MAP.map(m => m.id), 'coding'], folds = () => [...main.querySelectorAll('details')], planIn = card => (card.matches('details') ? card : card.querySelector(':scope>details')); let topic = 0;
+  const TOPICS = [...MAP.map(m => m.id), 'coding', 'studio'], folds = () => [...main.querySelectorAll('details')], planIn = card => (card.matches('details') ? card : card.querySelector(':scope>details')); let topic = 0;
   const moveTo = hash => { now = hash; history.replaceState(null, '', '#' + hash); };
   const planAt = id => { const b = /^teachers-([1-6])/.exec(now)?.[1]; return b ? `teachers-${b}-${id.replace(/-\d$/, '')}` : 'teachers-all-' + id; };
   const keepPlace = a => history.replaceState({ topic, open: folds().flatMap((d, i) => (d.open ? [i] : [])), link: [...main.querySelectorAll('a')].indexOf(a), top: a.getBoundingClientRect().top }, '');
@@ -347,8 +373,10 @@
     a.focus({ preventScroll: true }); scrollBy({ top: a.getBoundingClientRect().top - Math.min(Math.max(top, 0), innerHeight * .8), behavior: 'instant' });
   }
   main.addEventListener('click', e => {
+    const d = e.target.closest('summary')?.parentElement;
+    if (studioOf(d?.id)) return moveTo(d.open ? 'studios' : d.id);
     if (!/^teachers/.test(now)) return;
-    const a = e.target.closest('a'), d = e.target.closest('summary')?.parentElement, card = d && (d.dataset.card ? d : d.parentElement), id = card?.dataset.card;
+    const a = e.target.closest('a'), card = d && (d.dataset.card ? d : d.parentElement), id = card?.dataset.card;
     if (a) keepPlace(a); else if (id && !d.open) moveTo(planAt(id)); else if (id && now === planAt(id)) moveTo(/^teachers-[1-6]/.test(now) ? now.slice(0, 10) : LABS[id] ? 'teachers-subjects' : 'teachers-all-' + id.replace(/-\d$/, ''));
   }, true);
 
@@ -357,9 +385,9 @@
     document.title = 'For teachers';
     // Learning outcomes, one big idea at a time.
     const tabs = el('div', { class: 'rounds' }), pane = el('div', { class: 'lessons' }), show = k => {
-      const m = MAP[k]; topic = k; tabs.replaceChildren(...[...MAP.map(x => x.name), 'Coding'].map((n, i) => btn(n, () => { show(i); moveTo('teachers-all-' + TOPICS[i]); }, 'tab', { 'aria-pressed': String(i === k) })));
-      const cards = BANDS.map(B => (m ? lesson(`${m.id}-${B.id}`, B.name) : missionsOf(B.id, B.name)));
-      pane.replaceChildren(el('div', {}, el('p', { class: 'hook' }, m ? m.ask : 'How do we write a program, test it and mend it?'), el('div', { class: 'stairs' }, BANDS.map((B, i) => btn([el('small', {}, B.short), el('b', {}, m ? m.titles[i] : KIND(B.id))], () => { cards[i].scrollIntoView(); cards[i].querySelector('a').focus({ preventScroll: true }); }, 'b' + B.id)))), ...cards);
+      const m = MAP[k]; topic = k; tabs.replaceChildren(...[...MAP.map(x => x.name), 'Coding', 'Build with AI'].map((n, i) => btn(n, () => { show(i); moveTo('teachers-all-' + TOPICS[i]); }, 'tab', { 'aria-pressed': String(i === k) })));
+      const cards = BANDS.map(B => (m ? lesson(`${m.id}-${B.id}`, B.name) : k === 6 ? missionsOf(B.id, B.name) : studioCard(B.id, B.name)));
+      pane.replaceChildren(el('div', {}, el('p', { class: 'hook' }, m ? m.ask : k === 6 ? 'How do we write a program, test it and mend it?' : 'How do we plan a program, let an AI tool build it, and check what it built?'), el('div', { class: 'stairs' }, BANDS.map((B, i) => btn([el('small', {}, B.short), el('b', {}, m ? m.titles[i] : k === 6 ? KIND(B.id) : STUDIOS[i].title)], () => { cards[i].scrollIntoView(); cards[i].querySelector('a').focus({ preventScroll: true }); }, 'b' + B.id)))), ...cards);
     };
     show(Math.max(0, k));
     main.replaceChildren(el('section', { class: 'band top teachtop' }, el('h1', {}, 'For teachers'), el('p', { class: 'hook' }, 'You do not need a computing background. Each of the 36 lessons has a plan and a version that needs no devices. One lesson at each level also has a paper pack to print. The subject labs are for teachers of every subject.'),
@@ -403,26 +431,27 @@
   const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
   const PROJECT = { 3: ['Our neighbourhood storybook', 5], 4: ['A small AI for a real need', 8], 5: ['A small AI for a real need', 8] };
   function byTime(b, mine, labs, cards) {
-    const go = (id, more) => el('li', {}, btn([el('b', {}, id === 'code' ? 'Coding' : titleOf(id)), ' ', el('small', {}, more)], () => { const c = cards[id], d = ACTIVITIES[id] && c.querySelector(':scope>details'); if (d) { d.open = true; moveTo(planAt(id)); } c.scrollIntoView(); c.querySelector('h3 a,a').focus({ preventScroll: true }); }, 'pickline'));
+    const go = (id, more) => el('li', {}, btn([el('b', {}, id === 'code' ? 'Coding' : id === 'studio' ? STUDIOS[b - 1].title : titleOf(id)), ' ', el('small', {}, more)], () => { const c = cards[id], d = (ACTIVITIES[id] || id === 'studio') && c.querySelector(':scope>details'); if (d) { d.open = true; moveTo(planAt(id)); } c.scrollIntoView(); c.querySelector('h3 a,a').focus({ preventScroll: true }); }, 'pickline'));
     const all = [...mine, ...labs].reduce((t, id) => t + timeOf(id), 0), box = (title, ...kids) => el('article', {}, el('h3', {}, title), ...kids), part = mine.filter(id => SHORT[id]), P = PROJECT[b];
     return el('div', { class: 'levels times' },
       box('Ten minutes', el('p', {}, 'A lab, to start a lesson in another subject:'), el('ul', {}, labs.map(id => go(id, LABS[id].subject))), el('p', {}, 'Or part of a computing lesson:'), el('ul', {}, part.map(id => go(id, stepsOf(id))))),
-      box('One lesson', el('ul', {}, mine.map(id => go(id, minutes(id)))), el('p', {}, 'The minutes are for the lesson plan. Keep some more for the three questions and the check. Each check says what to leave out if time is short.')),
+      box('One lesson', el('ul', {}, mine.map(id => go(id, minutes(id))), go('studio', `AI studio, ${STUDIOS[b - 1].time}`)), el('p', {}, 'The minutes are for the lesson plan. Keep some more for the three questions and the check. Each check says what to leave out if time is short.')),
       el('div', {}, box('Several lessons', el('p', {}, `All six lessons and ${COUNT[labs.length]} labs take ${all} minutes, so allow at least ${COUNT[Math.ceil(all / 40)]} periods of 40 minutes.`),
         el('ul', {}, go('code', 'four missions'), P ? el('li', {}, el('a', { class: 'pickline', href: '#projects' }, el('b', {}, P[0]), ' ', el('small', {}, `AI project, ${P[1]} hours`))) : '')),
         box('No devices', el('p', {}, 'Print the paper pack for this lesson. It has the pages for your class and a guide for you:'), el('ul', {}, mine.filter(id => PACKS[id]).map(id => go(id, 'paper pack'))), el('p', {}, 'Each of the other lessons has an idea under “Without devices” in its plan.'))));
   }
   // One level, for its teacher.
   function teachLevel(b) {
-    const B = BANDS[b - 1], mine = ids.filter(id => ref(id).b === b), labs = labIds.filter(id => LABS[id].b === b), N = COUNT[labs.length], who = learner(b), cards = { code: missionsOf(b, KIND(b)) }; document.title = `For teachers: ${B.name}`;
+    const B = BANDS[b - 1], mine = ids.filter(id => ref(id).b === b), labs = labIds.filter(id => LABS[id].b === b), N = COUNT[labs.length], who = learner(b), cards = { code: missionsOf(b, KIND(b)), studio: studioCard(b, 'Build with AI') }; document.title = `For teachers: ${B.name}`;
     for (const id of mine) cards[id] = lesson(id, ref(id).idea.name);
     for (const id of labs) cards[id] = el('article', { class: `lablet b${b}`, 'data-card': id }, el('a', { class: 'lablink', ...link(id) }, picture(id), el('small', {}, LABS[id].subject), el('b', {}, LABS[id].title)), el('p', {}, el('b', {}, 'In your lesson: '), LABS[id].teach), el('details', { class: 'notes' }, el('summary', {}, 'The computing in it'), labNotes(id).slice(1)), printRow(id));
     main.replaceChildren(el('section', { class: `band top scene teachtop s${b} b${b}` }, el('p', { class: 'crumb' }, el('a', { href: '#teachers-all' }, 'For teachers'), ` / ${B.name}`),
-        el('div', { class: 'meet' }, el('div', { class: 'pairup' }, KIDS[b - 1].map(k => el('img', { class: 'host', src: `art/${k}.webp`, alt: '' }))), el('div', { class: 'bubble' }, el('h1', {}, `Teaching ${B.name}`), el('p', { class: 'hook' }, `Your level on one page: six lessons, four coding missions and ${N} subject labs.`)))),
+        el('div', { class: 'meet' }, el('div', { class: 'pairup' }, KIDS[b - 1].map(k => el('img', { class: 'host', src: `art/${k}.webp`, alt: '' }))), el('div', { class: 'bubble' }, el('h1', {}, `Teaching ${B.name}`), el('p', { class: 'hook' }, `Your level on one page: six lessons, four coding missions, one AI studio and ${N} subject labs.`)))),
       el('section', { class: 'band pickband' }, picker(b)),
       el('section', { class: 'band timeband' }, el('h2', {}, 'How much time do you have?'), byTime(b, mine, labs, cards)),
       el('section', { class: 'band' }, el('h2', {}, 'Six lessons'), el('p', {}, `The outcome says what a ${who} can do after the lesson. The check is a question on a case the ${who} has not met before. A ${who} who can answer it alone and explain it is ready to move on. The stars on the ${who}s’ pages show what was done on that device, with or without help, so they do not replace the check.`), el('p', {}, `Show the check on the class screen, where each answer stays hidden until you ask for it, or print it as slips.${b === 1 ? ' Read it aloud to pupils who cannot read it yet.' : ''} A ${who} can answer in speech, in a drawing or in writing.`), el('div', { class: 'lessons' }, mine.map(id => cards[id])),
-        el('h2', {}, 'Coding'), el('p', {}, b < 3 ? 'Pupils build with blocks and see the Python beside them.' : b === 3 ? 'Pupils build with blocks, and can switch to Python when they are ready.' : 'Students type Python 3, the real language. Nothing needs installing.', ' The first run downloads about 6 MB, so open one mission on each device before the lesson.'), el('div', { class: 'lessons' }, cards.code)),
+        el('h2', {}, 'Coding'), el('p', {}, b < 3 ? 'Pupils build with blocks and see the Python beside them.' : b === 3 ? 'Pupils build with blocks, and can switch to Python when they are ready.' : 'Students type Python 3, the real language. Nothing needs installing.', ' The first run downloads about 6 MB, so open one mission on each device before the lesson.'), el('div', { class: 'lessons' }, cards.code),
+        el('h2', {}, 'Build with AI'), el('p', {}, b < 4 ? 'One studio. You work the AI tool on the class screen, and pupils tell you what to type.' : 'One studio. Students may work an AI tool that your school has approved for their age. If there is none, you work it on the class screen.', ' ', el('a', { href: '#studios' }, 'Read the rules for a studio'), ' first. There is a version without an AI tool.'), el('div', { class: 'lessons' }, cards.studio)),
       el('section', { class: 'band tinted' }, el('h2', {}, 'Labs for other subjects'), el('p', {}, 'Each lab takes about ten minutes. Use it as a starter, then go back to your lesson.'), el('div', { class: 'levels' }, labs.map(id => cards[id])),
         el('h2', {}, 'More for this level'), el('p', {}, el('a', { href: '#mix-' + b }, 'Mixed practice'), ` gives fresh puzzles from all six big ideas. `, el('a', toLevel(b), `The ${who}s’ page`), ' shows the path that they follow. ', el('a', { href: '#teachers-all' }, 'The guide for all levels'), ' shows how each big idea grows from Primary 1 to JC 2.'), el('p', {}, 'An open lesson plan has its own address in the browser, so you can bookmark it or send it to a colleague.')));
   }
@@ -446,13 +475,13 @@
     if (h === 'main') return main.focus();
     quiet(); was = now;
     const ck = /^check-((?:steps|codes|sorting|networks|rules|learning|coding)-[1-6])$/.exec(h)?.[1], from = asked || /^check-(.+)$/.exec(was)?.[1]; asked = '';
-    const lv = /^level-([1-6])(?:-(labs|code))?$/.exec(h), mx = /^mix-([1-6])$/.exec(h), tl = /^teachers(?:-([1-6]|all|subjects|coding)(?:-(.+))?)?$/.exec(h), own = tl?.[2] && [tl[2], `${tl[2]}-${tl[1]}`].find(x => CHECKS[x] || LABS[x]), left = tl && history.state?.open && history.state;
+    const lv = /^level-([1-6])(?:-(labs|code))?$/.exec(h), mx = /^mix-([1-6])$/.exec(h), tl = /^teachers(?:-([1-6]|all|subjects|coding)(?:-(.+))?)?$/.exec(h), st = /^studios$|^studio-[1-6]$/.test(h), own = tl?.[2] && [tl[2], `${tl[2]}-${tl[1]}`].find(x => CHECKS[x] || LABS[x] || studioOf(x)), left = tl && history.state?.open && history.state;
     now = h; document.body.toggleAttribute('data-class', !!CHECKS[ck]);
-    if (CHECKS[ck]) classCheck(ck); else if (ACTIVITIES[h]) activity(h); else if (LABS[h]) lab(h); else if (MISSIONS[h]) mission(h); else if (h === 'code') playground(); else if (mx) mix(+mx[1]); else if (lv) level(+lv[1], lv[2]); else if (tl) { const b = tl[1]?.length > 1 ? 0 : +(tl[1] || saved.teacher || 0); if (!tl[1]) history.replaceState(null, '', '#teachers-' + (b || 'all')); teachers(b, left ? left.topic : TOPICS.indexOf((from || tl[2] || '').split('-')[0])); now = location.hash.slice(1); } else if (h === 'code-for-fun' || h === 'projects') codeForFun(); else home();
-    document.querySelectorAll('header nav a').forEach(a => { if (a.hash === '#' + (tl ? 'teachers' : h === 'projects' ? 'code-for-fun' : ['code-for-fun', 'subjects'].includes(h) ? h : h === 'code' || MISSIONS[h] ? 'code' : 'home')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    const spot = document.getElementById(lv?.[2] ? { labs: 'path', code: 'coding' }[lv[2]] : tl ? { subjects: 'bysubject', coding: 'bycoding' }[tl[1]] : ['subjects', 'levels', 'journey', 'projects'].includes(h) ? h : '');
+    if (CHECKS[ck]) classCheck(ck); else if (ACTIVITIES[h]) activity(h); else if (LABS[h]) lab(h); else if (MISSIONS[h]) mission(h); else if (h === 'code') playground(); else if (mx) mix(+mx[1]); else if (lv) level(+lv[1], lv[2]); else if (tl) { const b = tl[1]?.length > 1 ? 0 : +(tl[1] || saved.teacher || 0); if (!tl[1]) history.replaceState(null, '', '#teachers-' + (b || 'all')); teachers(b, left ? left.topic : TOPICS.indexOf((from || tl[2] || '').split('-')[0])); now = location.hash.slice(1); } else if (h === 'code-for-fun' || h === 'projects' || st) codeForFun(); else home();
+    document.querySelectorAll('header nav a').forEach(a => { if (a.hash === '#' + (tl ? 'teachers' : st || h === 'projects' ? 'code-for-fun' : ['code-for-fun', 'subjects'].includes(h) ? h : h === 'code' || MISSIONS[h] ? 'code' : 'home')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    const spot = document.getElementById(lv?.[2] ? { labs: 'path', code: 'coding' }[lv[2]] : tl ? { subjects: 'bysubject', coding: 'bycoding' }[tl[1]] : st || ['subjects', 'levels', 'journey', 'projects'].includes(h) ? h : '');
     if (first !== true) { scrollTo(0, 0); main.focus({ preventScroll: true }); }
-    if (spot) { spot.scrollIntoView(); spot.tabIndex = -1; spot.focus({ preventScroll: true }); }
+    if (spot) { const fold = spot.tagName === 'DETAILS'; if (fold) spot.open = true; else spot.tabIndex = -1; spot.scrollIntoView(); (fold ? spot.querySelector('summary') : spot).focus({ preventScroll: true }); }
     if (left) return backToPlace(left);
     const cardOf = id => tl && id && main.querySelector(`[data-card="${id}"]`), card = cardOf(from) || cardOf(own); if (cardOf(own)) planIn(cardOf(own)).open = true;
     if (card) { card.scrollIntoView(); ((cardOf(from) && card.querySelector('.checkrow a')) || card.querySelector('summary,a')).focus({ preventScroll: true }); }
