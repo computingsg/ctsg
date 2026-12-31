@@ -132,7 +132,7 @@ if (typeof PLAY !== 'undefined') PLAY['learning-3'] = (box, done) => {
       const say3 = [['The first draft came from an AI helper.', 1], ['I found and fixed the mistakes.', 1], ['I wrote every word by myself.', 0], ['The pictures were drawn for me. I chose and placed them.', 1]], on = say3.map(() => false);
       pane.append(el('p', {}, 'Readers should know who made what. Tick every sentence that is true.'), el('div', { class: 'ticks' }, say3.map(([t], k) => el('label', {}, el('input', { type: 'checkbox', onchange: e => { on[k] = e.target.checked; } }), t))), el('div', { class: 'row' }, btn('Finish my book', () => { if (say3.every(([, v], k) => !!v === on[k])) { go(4); done(); } else tell(out, on[2] ? 'Did you write the first draft yourself?' : 'There is another true sentence to tick.', 'try'); })), out);
     }
-    if (step === 4) pane.append(el('div', { class: 'book' }, book.map((p, k) => el('figure', {}, art(p), el('figcaption', {}, el('b', {}, k + 1), ' ', p.text)))), el('p', { class: 'credit' }, 'Draft by an AI practice helper. Checked, rewritten and arranged by me.'), el('div', { class: 'row' }, btn('Make another book', () => { book = null; go(0); }), self === top ? btn('Print my book', () => print(), 'btn alt') : ''));
+    if (step === 4) pane.append(el('div', { class: 'book' }, book.map((p, k) => el('figure', {}, art(p), el('figcaption', {}, el('b', {}, k + 1), ' ', p.text)))), el('p', { class: 'credit' }, 'Draft by a practice helper that stands in for an AI. Checked, rewritten and arranged by me.'), el('div', { class: 'row' }, btn('Make another book', () => { book = null; go(0); }), self === top ? btn('Print my book', () => print(), 'btn alt') : ''));
   };
   box.append(bar, pane); draw();
 };
