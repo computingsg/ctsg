@@ -5,8 +5,8 @@
 // It appears on the pages for teachers, on the class screen (#check-steps-4) and on paper. The pages for students do not show it.
 const CHECKS = (() => {
   const { table, chips, cards, shape, item, lampFig, cardsGrid, loop } = FIG, code = t => `<pre tabindex="0">${t.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</pre>`, side = (...a) => `<div class="qside">${a.map(x => `<div>${x}</div>`).join('')}</div>`, named = (t, x) => `<p class="small-h">${t}</p>${x}`;
-  // A map of squares. marks = { 'x,y': [what to draw, its name] }, with 0,0 at the top left.
-  const map = (w, h, marks) => `<div class="pgrid" style="grid-template-columns:repeat(${w},minmax(0,1fr));width:min(100%,${w * 3.4}em)" role="img" aria-label="A map ${w} squares wide and ${h} squares tall. ${Object.entries(marks).map(([k, m]) => { const [x, y] = k.split(',').map(Number); return `${m[1]} is in column ${x + 1}, row ${y + 1}`; }).join('. ')}.">${Array.from({ length: w * h }, (_, i) => `<span>${marks[`${i % w},${Math.floor(i / w)}`]?.[0] || ''}</span>`).join('')}</div>`;
+  // A map of squares. marks = { 'x,y': [what to draw, its name, the word under it on paper] }, with 0,0 at the top left.
+  const map = (w, h, marks) => `<div class="pgrid" style="grid-template-columns:repeat(${w},minmax(0,1fr));width:min(100%,${w * 3.4}em)" role="img" aria-label="A map ${w} squares wide and ${h} squares tall. ${Object.entries(marks).map(([k, m]) => { const [x, y] = k.split(',').map(Number); return `${m[1]} is in column ${x + 1}, row ${y + 1}`; }).join('. ')}.">${Array.from({ length: w * h }, (_, i) => { const m = marks[`${i % w},${Math.floor(i / w)}`]; return m ? `<span data-word="${m[2]}">${m[0]}</span>` : '<span></span>'; }).join('')}</div>`;
   // Places joined by lines. at = { A: [x, y] }, links = [['A', 'B', label]]
   const web = (at, links) => { const mid = ([a, b]) => [(at[a][0] + at[b][0]) / 2, (at[a][1] + at[b][1]) / 2]; return `<div class="pnet"><svg viewBox="0 0 400 220" role="img" aria-label="Map. ${links.map(([a, b, w]) => `${a} to ${b}${w ? ` is ${w}` : ''}`).join('. ')}.">${links.map(([a, b]) => `<line x1="${at[a][0]}" y1="${at[a][1]}" x2="${at[b][0]}" y2="${at[b][1]}"/>`).join('')}${links.filter(l => l[2]).map(l => { const [x, y] = mid(l); return `<circle cx="${x}" cy="${y}" r="17" class="w"/><text x="${x}" y="${y + 6}">${l[2]}</text>`; }).join('')}${Object.entries(at).map(([n, [x, y]]) => `<circle cx="${x}" cy="${y}" r="24"/><text x="${x}" y="${y + 8}" class="nm">${n}</text>`).join('')}</svg></div>`; };
   const strips = list => `<div class="qstrips" role="img" aria-label="${list.map(([n, v]) => `Strip ${n} is ${v} squares long`).join('. ')}.">${list.map(([n, v]) => `<div><b>${n}</b>${'<i></i>'.repeat(v)}</div>`).join('')}</div>`;
@@ -22,7 +22,7 @@ const CHECKS = (() => {
     // ---------- Primary 1 to 2 ----------
     'steps-1': {
       case: 'The robot must take a tray to the tray return. These are its cards.',
-      fig: map(5, 4, { '0,3': ['🤖', 'The robot'], '3,0': ['🍽️', 'The tray return'] }) + cards(['right', 'right', 'up', 'left', 'up', 'up'], true),
+      fig: map(5, 4, { '0,3': ['🤖', 'The robot', 'robot'], '3,0': ['🍽️', 'The tray return', 'tray return'] }) + cards(['right', 'right', 'up', 'left', 'up', 'up'], true),
       parts: [['Follow the cards with a finger. Which card is the first wrong one?', 'Card 4, “left”. It takes the robot away from the tray return.'],
         ['Change only that card. Which way should it point?', 'Right. The cards are now right, right, up, right, up, up, and the robot stops at the tray return.'],
         ['Give the new steps to a partner, one at a time. Where does your partner stop?', 'At the tray return, 3 squares right and 3 squares up, if each step is said and followed in order.']],
@@ -74,7 +74,7 @@ const CHECKS = (() => {
       fit: 'Do step 3 on another day.' },
     'coding-1': {
       case: 'The robot starts facing right. It should stop on the star. These are its blocks.',
-      fig: map(4, 5, { '0,2': ['🤖<small>→</small>', 'The robot, facing right,'], '2,0': ['⭐', 'The star'] }) + cards(['go forward', 'go forward', 'turn right', 'go forward', 'go forward', 'turn left'], true),
+      fig: map(4, 5, { '0,2': ['🤖<small>→</small>', 'The robot, facing right,', 'robot'], '2,0': ['⭐', 'The star', 'star'] }) + cards(['go forward', 'go forward', 'turn right', 'go forward', 'go forward', 'turn left'], true),
       parts: [['Follow the blocks with a finger. Where will the robot stop, and which way will it face?', '2 squares right and 2 squares down from the start, facing right.'],
         ['Change one block so that the robot stops on the star. Which way does it face now?', 'Change the first turn from right to left. The robot stops on the star, facing left.'],
         ['Which blocks come again now? Write them with a repeat block.', 'Repeat 2 times: go forward, go forward, turn left.']],
