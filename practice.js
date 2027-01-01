@@ -18,6 +18,8 @@ const STEMS = {
   'rules-2': ['The machine starts at the first picture. Each press moves it one step. What does it show after these presses?', 'Now there are more presses. What does the machine show?', 'The machine does not start at the first picture. What does it show after these presses?'],
   'learning-2': ['The machine counted the words that came next. Which word will it most likely write?', 'The machine read these sentences. Which word comes most often after the marked word?', 'Out of every ten guesses, about how many will be the marked word?'],
 };
+// The drawings below also serve the class questions in checks.js.
+const FIG = {};
 const GEN = (() => {
   const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), one = a => a[R(0, a.length - 1)], mix = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]), some = (a, n) => mix(a).slice(0, n);
   const sum = a => a.reduce((x, y) => x + y, 0), range = n => Array.from({ length: n }, (_, i) => i), until = (make, ok) => { for (let i = 0; i < 60000; i++) { const v = make(); if (ok(v)) return v; } throw Error('no puzzle found'); };
@@ -313,6 +315,8 @@ const GEN = (() => {
     if (d === 2) { const X = some([1, 2, 3, 4, 5, 6, 7, 8], 3).sort((p, q) => p - q), E = until(() => X.map(() => R(-4, 4)), v => v.filter(Boolean).length > 1), S = sum(E.map(e => e * e)); return { q: `For ŷ = ${a} + ${b}x, what is the sum of the squared errors on these points?`, fig: table(['x', ...X], [['y', ...X.map((x, i) => y(x) + E[i])]]), num: S, traps: [[sum(E), 'You added the errors, so plus and minus cancelled. Square each one first.'], [Math.abs(sum(E)), 'You added the errors, so plus and minus cancelled. Square each one first.'], [sum(E.map(Math.abs)), 'Square each error before you add.'], [sum(E) ** 2, 'Square each error first, and then add. You added first.']], hint: 'Find each prediction, then each error, then its square.', why: `The errors are ${list(E.map(e => (e < 0 ? '−' + -e : e)))}. Their squares add up to ${S}.` }; }
     const c = R(2, 15), k = one([-6, -5, -4, -3, 3, 4, 5, 6]) * 2, w = c + k, g = 2 * k, n = w - g / 4; return { q: `A model’s error is E = (w − ${c})², so its gradient is 2(w − ${c}). You start at w = ${w} and take one step: new w = w − 0.25 × gradient. What is the new w?`, num: n, traps: [[w + g / 4, 'You went uphill. Subtract the step from w.'], [g, 'That is the gradient. Now use it to update w.'], [w - g, 'Multiply the gradient by 0.25 first.'], [c, 'That is the best w. One small step does not reach it yet.']], hint: `The gradient at w = ${w} is 2 × (${w} − ${c}) = ${g}.`, why: `${w} − 0.25 × ${g < 0 ? `(${g})` : g} = ${n}. It is closer to ${c}.` };
   };
+
+  Object.assign(FIG, { table, chips, cards, shape, item, lampFig, cardsGrid, loop });
 
   // Tidy each puzzle: no trap may repeat the right answer, and no option may appear twice.
   const text = o => (typeof o === 'object' ? o.h : String(o));

@@ -3,6 +3,8 @@
 const coder = (() => {
   const STORE = 'sg-ct-code', V = document.currentScript.src.split('?')[1] || ''; let kept = {};
   try { kept = JSON.parse(localStorage.getItem(STORE)) || {}; } catch { /* storage is off */ }
+  // What another open tab saves is taken in here too, so that two tabs do not overwrite each other.
+  addEventListener('storage', e => { if (e.key === STORE) try { kept = JSON.parse(e.newValue) || {}; } catch { /* keep what we have */ } });
   const keep = (id, v) => { kept[id] = { ...kept[id], ...v }; try { localStorage.setItem(STORE, JSON.stringify(kept)); } catch { /* same */ } };
 
   // ---------- Python, in a worker ----------
