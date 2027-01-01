@@ -133,9 +133,9 @@ const MISSIONS = {
 // What a student can do after the four missions of a level, and a new case to check it. Level 1 comes first. Shown on the For teachers page.
 const CODING = [
   { aim: 'Join move and turn blocks to draw a path, and use a repeat block for steps that come again. Before pressing Run, say where the robot will stop and which way it will face. Mend the block that is wrong.',
-    check: 'On paper, turn the robot to face another way at the start. The pupil says which blocks must change so that it still reaches the end of the path, and which way it faces when it stops.' },
+    check: 'On paper, turn the robot to face another way at the start. The pupil says which blocks must change so that it still reaches the end of the path, and which way it faces when it stops. Then ask which blocks come again and could go inside a repeat block.' },
   { aim: 'Draw a pattern with a repeat block and a number that changes each time round. Put a loop inside a loop when a repeated shape repeats.',
-    check: 'The flower has six squares with a turn of 60 degrees between them. The pupil changes it to eight squares, works out the new turn (45 degrees) and explains why the inside loop still repeats four times.' },
+    check: 'The flower has six squares with a turn of 60 degrees between them. The pupil changes it to eight squares, works out the new turn (45 degrees) and explains why the inside loop still repeats four times. Then the snail shell starts with a line of 20 steps, and each line is 5 steps longer than the last. The pupil says the first three lengths (20, 25, 30) and points to the block that changes them.' },
   { aim: 'Ask for input, keep it in a variable and work with it. Put a decision inside a loop, and check what the program prints against a sum done by hand, at the edges too.',
     check: 'The pupil writes a program that takes three orders, one after another. For each order it prints the full boxes of 4 and the items left over, or “no leftovers” when the order fits exactly. The pupil works out 13, 12 and 0 by hand first (3 and 1, 3 and no leftovers, 0 and no leftovers), then runs it.' },
   { aim: 'Write a function that takes inputs and returns a result. Loop over a list or draw with parameters, and test the function on the smallest input that makes sense.',
