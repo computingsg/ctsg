@@ -379,7 +379,7 @@
   const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
   const PROJECT = { 3: ['Our neighbourhood storybook', 5], 4: ['A small AI for a real need', 8], 5: ['A small AI for a real need', 8] };
   function byTime(b, mine, labs, cards) {
-    const go = (id, more) => el('li', {}, btn([el('b', {}, id === 'code' ? 'Coding' : titleOf(id)), ' ', el('small', {}, more)], () => { const c = cards[id], d = ACTIVITIES[id] && c.querySelector('details'); if (d) d.open = true; c.scrollIntoView(); c.querySelector('h3 a,a').focus({ preventScroll: true }); }, 'pickline'));
+    const go = (id, more) => el('li', {}, btn([el('b', {}, id === 'code' ? 'Coding' : titleOf(id)), ' ', el('small', {}, more)], () => { const c = cards[id], d = ACTIVITIES[id] && c.querySelector(':scope>details'); if (d) d.open = true; c.scrollIntoView(); c.querySelector('h3 a,a').focus({ preventScroll: true }); }, 'pickline'));
     const all = [...mine, ...labs].reduce((t, id) => t + timeOf(id), 0), box = (title, ...kids) => el('article', {}, el('h3', {}, title), ...kids), part = mine.filter(id => SHORT[id]), P = PROJECT[b];
     return el('div', { class: 'levels times' },
       box('Ten minutes', el('p', {}, 'A lab, to start a lesson in another subject:'), el('ul', {}, labs.map(id => go(id, LABS[id].subject))), el('p', {}, 'Or part of a computing lesson:'), el('ul', {}, part.map(id => go(id, stepsOf(id))))),
