@@ -69,12 +69,13 @@ const tellAt = (g, out, text, kind) => { tell(out, text, kind); out.append(el('s
 const aside = () => el('p', { class: 'sr', role: 'status' });
 const arrowPad = add => el('div', { class: 'pad' }, Object.entries(DIR).map(([d, a]) => btn([a[0] + ' ' + d], () => add(d), 'card')));
 
+const TRAYMAPS = [
+  { map: ['.....', '.....', 'R..G.'], prog: [] },
+  { map: ['...G.', '..#..', 'R.#..'], prog: [] },
+  { map: ['....G', '.##..', 'R....'], prog: ['right', 'right', 'right', 'right', 'up', 'right'], note: 'A friend wrote these cards, but one is wrong. Find it. Tap a card to take it out, then add the right one.' },
+];
 PLAY['steps-1'] = (box, done) => {
-  const L = [
-    { map: ['.....', '.....', 'R..G.'], prog: [] },
-    { map: ['...G.', '..#..', 'R.#..'], prog: [] },
-    { map: ['....G', '.##..', 'R....'], prog: ['right', 'right', 'right', 'right', 'up', 'right'], note: 'A friend wrote these cards, but one is wrong. Find it. Tap a card to take it out, then add the right one.' },
-  ];
+  const L = TRAYMAPS;
   rounds(box, ['Map 1', 'Map 2', 'Map 3'], (i, pane, won) => {
     const g = robotGrid(L[i].map, 'tray return', 'hedge', '🍽️'), out = say(), heard = aside(), strip = el('div', { class: 'strip', role: 'group', 'aria-label': 'Your cards' });
     let prog = [...L[i].prog], busy = false;
@@ -164,13 +165,14 @@ PLAY['steps-3'] = (box, done) => {
   box.append(el('div', {}, rows.map(r => r.node)), el('div', { class: 'program' }, el('label', { for: 's3before' }, 'First'), S.b, el('div', { class: 'loop' }, el('b', {}, 'Repeat until the end wall'), S.l1, S.l2), el('label', { for: 's3after' }, 'Last'), S.a), el('div', { class: 'row' }, go), out);
 };
 
+// Each line of the program, in words and in Python.
+const BUSES = [2, 9, 11, 23], BUSCODE = [
+  ['set times to 2, 9, 11, 23', 'times = [2, 9, 11, 23]'], ['set longest to 0', 'longest = 0'], ['for each bus after the first', 'for i in range(1, len(times)):'],
+  ['set gap to this bus − bus before', '    gap = times[i] - times[i-1]'], ['if gap > longest', '    if gap > longest:'], ['set longest to gap', '        longest = gap'], ['say longest', 'print(longest)'],
+];
 PLAY['steps-4'] = (box, done) => {
-  const T = [2, 9, 11, 23], W = m => (m / 24 * 100) + '%';
+  const T = BUSES, code = BUSCODE, W = m => (m / 24 * 100) + '%';
   const line = (extra) => el('div', { class: 'time', role: 'img', 'aria-label': 'Buses at minutes ' + T.join(', ') }, T.map((t, i) => el('span', { class: 'bus', 'data-i': i, style: `left:${W(t)}` }, t)), extra);
-  const code = [
-    ['set times to 2, 9, 11, 23', 'times = [2, 9, 11, 23]'], ['set longest to 0', 'longest = 0'], ['for each bus after the first', 'for i in range(1, len(times)):'],
-    ['set gap to this bus − bus before', '    gap = times[i] - times[i-1]'], ['if gap > longest', '    if gap > longest:'], ['set longest to gap', '        longest = gap'], ['say longest', 'print(longest)'],
-  ];
   // Each entry is a line and the values after it has run. “gap” keeps its value from the round before until it is worked out again.
   const trace = [[0, {}], [1, { longest: 0 }]]; let best = 0, was;
   for (let i = 1; i < T.length; i++) { const gap = T[i] - T[i - 1]; trace.push([2, { i, gap: was, longest: best }], [3, { i, gap, longest: best }], [4, { i, gap, longest: best }]); if (gap > best) { best = gap; trace.push([5, { i, gap, longest: best }]); } was = gap; }

@@ -31,7 +31,7 @@ const ACTIVITIES = {
     maths: 'Position, direction and counting on', links: [['p1t22', 'Queue Problems']],
     teach: { aim: 'Give and follow steps in order to reach a goal. Find the first wrong step and change only that step.',
       lesson: ['Be the robot (5 min): a pupil calls out steps and you follow them exactly, including the mistakes.', 'Pairs solve the first two maps (5 min). One gives directions, the other taps. Swap.', 'Map 3 starts with a mistake. Ask pairs to find it before they press Go (5 min).'],
-      unplugged: 'Mark a grid on the floor with tape. Use four kinds of arrow cards and a real tray.',
+      unplugged: 'Print the paper pack. It has signs and arrows for a grid on the floor, and three maps with small cards for each pair. You need tape and scissors.',
       ask: ['Which card made the robot go wrong? How do you know?', 'Is there another way that uses the same number of cards?'],
       watch: 'Pupils often clear everything after one mistake. Show them how to change just one card.' } },
   'steps-2': {
@@ -76,7 +76,7 @@ const ACTIVITIES = {
     maths: 'Differences, and finding a maximum', links: [['s1t20', 'Working with Line Segments'], ['s1E2', 'The Best Spot for a Parcel Locker']],
     teach: { aim: 'Trace a loop over a list, in blocks and in Python, and say what each variable holds after every step. Change the program to answer a different question.',
       lesson: ['Predict: students write what the program will print before running it (4 min).', 'Run and investigate: step through, recording “gap” and “longest” in a table (10 min).', 'Modify: students place one extra bus to make the longest gap as short as possible (8 min).', 'Discuss: how would the program change to find the shortest gap? (8 min)'],
-      unplugged: 'Give out the program on paper with a blank trace table and the times 2, 9, 11, 23.',
+      unplugged: 'Print the paper pack. It has the numbered program, the timeline, a trace table to fill in, and the change to the shortest gap.',
       ask: ['Why does the loop start at 1 and not 0?', 'What must “longest” start as if you want the shortest gap instead?'],
       watch: 'Students mix up the position of a bus in the list with its arrival time. Point to both on the timeline.' } },
   'steps-5': {
@@ -226,7 +226,7 @@ const ACTIVITIES = {
     maths: 'Tally charts, comparing counts and simple chance', links: [],
     teach: { aim: 'Use counts from a few sentences to say which word a machine is most likely to write next. Change the sentences, predict what changes, and explain why a likely word can still be wrong.',
       lesson: ['Say “Once upon a…” and let pupils finish it. Ask how they knew (4 min).', 'Pairs do round 1 with a tally on paper (7 min).', 'Round 2: collect the silliest sentence and find where the machine jumped from one sentence to another (7 min).', 'Round 3: talk about who chose the sentences and who was left out (7 min).'],
-      unplugged: 'Cut the five sentences into word cards. Put every word that follows “the” into one bag and draw from it.',
+      unplugged: 'Print the paper pack. It has the five sentences, tables for the marks, and cards for every next word. Pairs take a card, write the word and put the card back.',
       ask: ['Did the machine understand the story?', 'Who can be an engineer? What did the machine think, and why?'],
       watch: 'Large AI tools look at much more than one word at a time and learn from far more text. The idea of predicting what comes next is the same.' } },
   'learning-3': {
@@ -241,7 +241,7 @@ const ACTIVITIES = {
     maths: 'Percentages, and planning a sequence', links: [],
     teach: { aim: 'Plan, edit and illustrate a storybook that began as an AI draft. Check every page for facts, fairness and private details, and credit who did what.',
       lesson: ['Read a picture book together and find its problem, plan and ending (8 min).', 'Pairs plan and ask for a draft. Point out that this is a practice helper with mistakes put in on purpose (7 min).', 'Editors at work: find the mistake on each page and rewrite it (20 min).', 'Add pictures, credit the AI, then read the books aloud to another pair (15 min).'],
-      unplugged: 'Print a four-page draft with one mistake on each page. Pupils edit in coloured pencil and draw the pictures.',
+      unplugged: 'Print the paper pack. It has three first drafts with one mistake on each page, a fact card for each, and a storybook to write and draw in.',
       ask: ['Which mistake was hardest to spot? Why?', 'What makes this book yours?'],
       watch: 'Pupils may press “Show me one way” and move on. Ask them to change at least one thing so the page sounds like them.' } },
   'learning-4': {
@@ -271,7 +271,7 @@ const ACTIVITIES = {
     maths: 'Percentages, conditional probability and reading data', links: [],
     teach: { aim: 'Judge an alarm by its two kinds of mistake, missed events and false alarms, for each group of people. Decide whether to use it, change it or drop it, and say what the people affected must agree to first.',
       lesson: ['Show the 75% accurate alarm that never rings. What is wrong? (6 min)', 'Pairs choose a level and defend their trade-off (12 min).', 'Keep that level and split the results by group. Whose falls were missed, and why? (12 min)', 'Groups write a one-page brief for their own idea: user, need, data, risks, consent and a person in charge (15 min).'],
-      unplugged: 'Put 20 event cards in order of score. Move a string along the row and count the four kinds of result.',
+      unplugged: 'Print the paper pack. Pairs lay a ruler across a list of 40 events as the alarm level. Then they count again for the same events in two groups of 20.',
       ask: ['Who pays for a missed fall? Who pays for a false alarm?', 'Would you want this in your own home?'],
       watch: 'Two sets of results are not proof. Each group has only five falls, the numbers are made up, and in real life more data does not always close the gap.' } },
   'learning-6': {
@@ -286,7 +286,7 @@ const ACTIVITIES = {
     maths: 'Correlation and linear regression', syl: ['H1 Maths (8865), topic 3.6: scatter diagrams, the correlation coefficient, the least squares line, and interpolation and extrapolation.', 'H2 Maths (9758), topic 6.6: the same ideas, and transformations to a linear form.', 'Beyond both: gradient steps show how a computer can reach the same line. They are not examined.'], links: [],
     teach: { aim: 'Fit a line by making the total squared error as small as possible. Test it on data it has not seen, against a simple guess, and say how far the result can be trusted.',
       lesson: ['Students fit the line by eye and compare totals (8 min).', 'They run machine steps and describe how the size of each step changes (10 min).', 'They check the least squares line and r on their graphing calculators (12 min).', 'They test the line on two new days, 52 drinks at 28.5°C and 60 at 31.5°C. Its mean squared error is about 4. Always guessing the old mean, 54.4, gives about 19 (5 min).', 'Discuss extrapolation, cause, and what an AI model’s “confidence” does and does not mean (10 min).'],
-      unplugged: 'Use printed scatter diagrams and a strand of dry spaghetti as the line. Measure the residuals.',
+      unplugged: 'Print the paper pack. It has the graph, tables for the residuals and for the machine’s first step, and the two new days. A strand of dry spaghetti or a clear ruler is the line. Each student needs a graphing calculator.',
       ask: ['Why square the residuals?', 'Why do the steps get smaller near the best line?'],
       watch: 'Students may think that r close to 1 means the model is right. Show a curved set of points with a high r.' } },
   'sorting-6': {

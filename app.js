@@ -279,6 +279,14 @@
     };
     return el('div', { class: `sheet slips b${b}${draw ? ' young' : ''}` }, el('div', { class: 'side' }, slip(), slip()));
   }
+  // A paper pack (packs.js): a page for the teacher, then the pages for a class with no devices.
+  function pack(id) {
+    const k = PACKS[id], a = ACTIVITIES[id], t = a.teach, b = levelOf(id), part = (name, ...kids) => el('div', {}, el('h2', {}, name), ...kids), p = (...x) => el('p', {}, ...x), bullets = list => el('ul', {}, list.map(x => el('li', {}, x))), sides = k.sides();
+    const guide = [el('div', { class: 'sheettop' }, el('div', {}, el('small', {}, `${BANDS[b - 1].name} · ${k.label || 'Paper pack, no devices'} · ${a.time} minutes`), el('h1', {}, titleOf(id)), el('p', { class: 'story' }, k.hook || a.hook)), el('img', { src: `art/act-${id}.webp`, alt: '' })), aimOf(t),
+      el('div', { class: 'sheetcols' }, part('Print', el('table', { class: 'pk' }, el('tr', {}, ['Page', 'What it is', 'Copies'].map(x => el('th', {}, x))), k.pages.map(r => el('tr', {}, r.map(x => el('td', {}, x))))), p(k.how)), part('Bring', p(k.need)), k.before ? part('Before the lesson', p(k.before)) : '', part(`Lesson (${a.time} minutes)`, el('ol', {}, k.lesson.map(([name, min, x]) => el('li', {}, el('b', {}, `${name} (${min} min). `), x)))), part('Ask', bullets(t.ask)), part('If it goes wrong', p(k.wrong)),
+        part('Check with a new case', p('The check needs no device. On the page for teachers, “Print slips” prints it for the class, and “Print this lesson” prints the answers.'))), part('Answers', k.answers())];
+    return el('div', { class: `sheet pack b${b}` }, [guide, ...sides].map((x, i) => el('div', { class: 'side' + (i ? '' : ' pk-guide') }, ...x, el('p', { class: 'pk-foot' }, el('span', {}, 'SG Computing Thinkers, computing.sg/ctsg. CC BY-NC-SA 4.0.'), el('b', {}, `${titleOf(id)}, paper pack, page ${i + 1} of ${sides.length + 1}`)))));
+  }
   let paper = null, tabTitle = '';
   const putAway = () => { if (!paper) return; paper.remove(); paper = null; delete document.body.dataset.print; document.title = tabTitle; };
   for (const t of ['pointerdown', 'keydown', 'hashchange']) addEventListener(t, putAway, true);
@@ -292,7 +300,7 @@
     for (const x of sides) x.hidden = false; paper.classList.remove('measure'); print();
   }
   const printSheet = (id, forPupils) => printOut(sheet(id, forPupils), `${nameOf(id)} (${forPupils ? learner(levelIs(id)) + ' sheet' : 'for the teacher'})`), printSlips = id => printOut(slips(id), `${checkName(id)} (slips for the class)`);
-  const printRow = id => { const who = learner(levelIs(id)), t = `Print this ${MISSIONS[id] ? 'mission' : isLab(id) ? 'lab' : 'lesson'}`; return self === top ? el('div', { class: 'row printrow' }, btn(t, () => printSheet(id), 'btn alt', { 'aria-label': `${t}: ${nameOf(id)}` }), btn(`Print ${who} sheet`, () => printSheet(id, true), 'btn alt', { 'aria-label': `Print ${who} sheet: ${nameOf(id)}` })) : ''; };
+  const printRow = id => { const who = learner(levelIs(id)), t = `Print this ${MISSIONS[id] ? 'mission' : isLab(id) ? 'lab' : 'lesson'}`; return self === top ? el('div', { class: 'row printrow' }, btn(t, () => printSheet(id), 'btn alt', { 'aria-label': `${t}: ${nameOf(id)}` }), btn(`Print ${who} sheet`, () => printSheet(id, true), 'btn alt', { 'aria-label': `Print ${who} sheet: ${nameOf(id)}` }), PACKS[id] ? btn('Print paper pack', () => printOut(pack(id), `${nameOf(id)} (paper pack)`), 'btn alt', { 'aria-label': `Print paper pack: ${nameOf(id)}` }) : '') : ''; };
 
   function activity(id) {
     const a = ACTIVITIES[id], r = ref(id), stage = gameBox();
@@ -354,7 +362,7 @@
       pane.replaceChildren(el('div', {}, el('p', { class: 'hook' }, m ? m.ask : 'How do we write a program, test it and mend it?'), el('div', { class: 'stairs' }, BANDS.map((B, i) => btn([el('small', {}, B.short), el('b', {}, m ? m.titles[i] : KIND(B.id))], () => { cards[i].scrollIntoView(); cards[i].querySelector('a').focus({ preventScroll: true }); }, 'b' + B.id)))), ...cards);
     };
     show(Math.max(0, k));
-    main.replaceChildren(el('section', { class: 'band top teachtop' }, el('h1', {}, 'For teachers'), el('p', { class: 'hook' }, 'You do not need a computing background. Each of the 36 lessons has a plan and a version that needs no devices. The subject labs are for teachers of every subject.'),
+    main.replaceChildren(el('section', { class: 'band top teachtop' }, el('h1', {}, 'For teachers'), el('p', { class: 'hook' }, 'You do not need a computing background. Each of the 36 lessons has a plan and a version that needs no devices. One lesson at each level also has a paper pack to print. The subject labs are for teachers of every subject.'),
         el('h2', {}, 'Which level do you teach?'), el('p', {}, 'Pick it to see only the lessons, labs and missions for your class. This page opens there the next time, on this device.'), picker(0),
         el('p', {}, 'Or go straight to ', el('a', { href: '#teachers-subjects' }, 'your subject'), ', ', el('a', { href: '#teachers-coding' }, 'the coding missions'), ' or ', el('a', { href: '#projects' }, 'the AI projects'), '.')),
       el('section', { class: 'band' }, el('h2', {}, 'Three ways to use it'), el('div', { class: 'levels ways' }, [['Ten-minute starter', 'Open the interactive part on the class screen. Ask students to predict before anyone taps. The page for your level lists what fits in ten minutes.'], ['One lesson', 'Follow the lesson plan in the notes. Students work in pairs on one device and take turns.'], ['At home', 'Students follow the path for their level. Hints and worked answers let them carry on alone.']].map(([h, t]) => el('article', {}, el('h3', {}, h), el('p', {}, t)))),
@@ -400,8 +408,9 @@
     return el('div', { class: 'levels times' },
       box('Ten minutes', el('p', {}, 'A lab, to start a lesson in another subject:'), el('ul', {}, labs.map(id => go(id, LABS[id].subject))), el('p', {}, 'Or part of a computing lesson:'), el('ul', {}, part.map(id => go(id, stepsOf(id))))),
       box('One lesson', el('ul', {}, mine.map(id => go(id, minutes(id)))), el('p', {}, 'The minutes are for the lesson plan. Keep some more for the three questions and the check. Each check says what to leave out if time is short.')),
-      box('Several lessons', el('p', {}, `All six lessons and ${COUNT[labs.length]} labs take ${all} minutes, so allow at least ${COUNT[Math.ceil(all / 40)]} periods of 40 minutes.`),
-        el('ul', {}, go('code', 'four missions'), P ? el('li', {}, el('a', { class: 'pickline', href: '#projects' }, el('b', {}, P[0]), ' ', el('small', {}, `AI project, ${P[1]} hours`))) : '')));
+      el('div', {}, box('Several lessons', el('p', {}, `All six lessons and ${COUNT[labs.length]} labs take ${all} minutes, so allow at least ${COUNT[Math.ceil(all / 40)]} periods of 40 minutes.`),
+        el('ul', {}, go('code', 'four missions'), P ? el('li', {}, el('a', { class: 'pickline', href: '#projects' }, el('b', {}, P[0]), ' ', el('small', {}, `AI project, ${P[1]} hours`))) : '')),
+        box('No devices', el('p', {}, 'Print the paper pack for this lesson. It has the pages for your class and a guide for you:'), el('ul', {}, mine.filter(id => PACKS[id]).map(id => go(id, 'paper pack'))), el('p', {}, 'Each of the other lessons has an idea under “Without devices” in its plan.'))));
   }
   // One level, for its teacher.
   function teachLevel(b) {

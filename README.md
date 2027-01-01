@@ -17,6 +17,7 @@ There is no build step. Serve the folder from any web host. To try it on your ow
 | `practice.js` | The puzzle makers for endless practice: `GEN` has one for each activity, at three levels. `FIG` holds the drawings that `checks.js` uses too. |
 | `checks.js` | The check for each activity and for the coding missions of each level (`CHECKS`): a question on a new case, with its answers, what to ask if it goes wrong, another case, and what to leave out to make time. Teachers see it on their pages, on the class screen and on paper. |
 | `missions.js` | The 24 coding missions (`MISSIONS`), the coding outcome for each level (`CODING`) and the playground examples (`EXAMPLES`) |
+| `packs.js` | The paper packs (`PACKS`): for one lesson at each level, the pages that a class without devices needs, with a guide for the teacher. They print from the lesson’s card on the pages for teachers. |
 | `code.js` | The code editor: blocks, Python, running, checking, stepping and plain-word error messages |
 | `code-worker.js` | Runs the student's Python in the background, with a small `turtle` for drawing |
 | `vendor/` | Pyodide (Python for the browser) and Blockly (blocks), with their licences |
@@ -44,6 +45,8 @@ There is no build step. Serve the folder from any web host. To try it on your ow
 To add a subject lab, copy an entry in `labs.js`, then add `art/lab-<id>.webp` and record the voice in the same way.
 
 To add a coding mission, copy an entry in `missions.js`. The page compares what the student's program does with what `solution` does, so check that `start` does not pass and that `solution` does. If the program must use a loop, or must not use Python’s own sorting, say so in `need`. The page looks for it in the program itself, not in its text or comments. If the story ends with what the program prints, put that text in `shows`, so that it stands on a line of its own. A drawing mission needs a preview, `art/<id>.svg`.
+
+To add a paper pack, add an entry to `PACKS` in `packs.js` with the id of the activity. `pages` lists what to print and how many copies, `lesson` has the steps with their minutes, which add up to the activity’s time, `answers()` has the answers, and `sides()` the pages for the class. Take the maps, sentences and data from the interactive part, so that paper and screen agree. Keep each page to one side of A4, and draw every line in black, because a photocopy of a photocopy loses a grey one. Then name the pack in `unplugged`, in the activity’s `teach`.
 
 A puzzle maker returns a question, the answer, a hint and `traps` or option tips: the wrong answers that a common mistake gives, each with a hint about that mistake. For P1 to P4 the question is a fixed sentence in `STEMS`, so that it has a voice clip.
 
