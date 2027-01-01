@@ -19,7 +19,7 @@ There is no build step. Serve the folder from any web host. To try it on your ow
 | `code.js` | The code editor: blocks, Python, running, checking, stepping and plain-word error messages |
 | `code-worker.js` | Runs the student's Python in the background, with a small `turtle` for drawing |
 | `vendor/` | Pyodide (Python for the browser) and Blockly (blocks), with their licences |
-| `app.js` | Pages, questions, stars and the read-aloud buttons. For teachers: `#teachers-all` is the guide for every level, `#teachers-1` to `#teachers-6` are the pages for one level each, and `#teachers` opens the level that the teacher picked last on that device. The part called Printing makes two sheets for every activity, lab and mission: one for the teacher, with the answers, and one for pupils, without them. Both are made from the same words as the page. |
+| `app.js` | Pages, questions, stars and the read-aloud buttons. `#level-3` is the page of a level, `#level-3-labs` opens it at its subject labs and `#level-3-code` at its coding missions. For teachers: `#teachers-all` is the guide for every level, `#teachers-1` to `#teachers-6` are the pages for one level each, and `#teachers` opens the level that the teacher picked last on that device. The part called Printing makes two sheets for every activity, lab and mission: one for the teacher, with the answers, and one for pupils, without them. Both are made from the same words as the page. |
 | `style.css` | The look. Each level has its own colour: `.b1` to `.b6`. |
 | `art/` | Characters and scenes. Characters have an age: `-p` primary, `-s` secondary, `-j` JC. `act-*` is the picture for an activity and `lab-*` for a subject lab. |
 | `voice/` | Recorded read-aloud clips |
@@ -29,7 +29,7 @@ There is no build step. Serve the folder from any web host. To try it on your ow
 ## Add an activity
 
 1. Add an entry to `ACTIVITIES` in `content.js`, with an id such as `sorting-3` (idea, then level 1 to 6). The title comes from `MAP`. In `teach`, write `aim` as what a student can do after the activity, and `check` as a case the student has not met. Both appear in the activity’s notes, on the page for teachers of that level, and under Learning outcomes in the guide for all levels.
-2. Add a challenge with the same id to `CC`, and its thinking skill to `CT`.
+2. Add a challenge with the same id to `CC`, and its thinking skill to `CT`. If some steps of its lesson plan work on their own in ten minutes, add their numbers to `SHORT`. The page for teachers then lists them under “Ten minutes”.
 3. Add a function with the same id to `PLAY` in `play.js`, `ai.js` or `think.js`. It draws into a box and calls `done()` when solved.
 4. Add its picture, `art/act-<id>.webp`, 504 by 334.
 5. Record the voice:
@@ -54,6 +54,7 @@ If you changed a `.js` or `.css` file, run `sh tools/stamp.sh`. It puts a new ve
 ## Choices to keep
 
 - A learner stays in one level and follows its path in order. `path()` in `app.js` takes big ideas and subject labs in turn. The view across all levels comes later on the home page.
+- Each star says what it counts: the activity is solved, its questions are answered, and they are answered with no hints. A stop on the path is done when its activity is solved, and a level ends only when every stop is done. Stars encourage a learner. The check in the teacher's notes shows what a learner can do alone.
 - A subject lab starts from a question that the subject really asks, and shows computing at work on it. Do not squeeze a subject into a computing exercise.
 - Name one computational thinking skill for each activity: the one a student really uses most. A lab gets one only if it is honest.
 - Girls lead the cast, and the characters grow up with the levels.

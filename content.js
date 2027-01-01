@@ -674,6 +674,15 @@ const SKILLS = {
   reason: ['Think it through', 'logical reasoning', 'Use what you know to work out what must be true.'],
   check: ['Test and improve', 'evaluation', 'Try it, find where it fails, and make it better.'],
 };
+// The steps of a lesson plan that work on their own in ten minutes or less. A lesson that needs its full time is left out.
+const SHORT = {
+  'steps-1': [1, 2], 'codes-1': [1, 2], 'sorting-1': [2], 'networks-1': [2], 'rules-1': [1, 2], 'learning-1': [2],
+  'steps-2': [2], 'codes-2': [2], 'sorting-2': [2], 'networks-2': [2], 'rules-2': [1, 2], 'learning-2': [2],
+  'codes-3': [2], 'sorting-3': [2], 'networks-3': [1], 'rules-3': [2],
+  'steps-4': [2], 'codes-4': [2], 'sorting-4': [2], 'networks-4': [2], 'rules-4': [1],
+  'steps-5': [1, 3], 'codes-5': [2], 'networks-5': [1], 'rules-5': [1], 'learning-5': [1],
+  'steps-6': [2], 'sorting-6': [1], 'networks-6': [1], 'rules-6': [1], 'learning-6': [1],
+};
 const CT = {
   'steps-1': ['steps', 'You put the cards in order before the robot moved.'],
   'steps-2': ['pattern', 'You found the part that repeats and let a loop do it.'],
