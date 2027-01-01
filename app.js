@@ -327,17 +327,33 @@
     el('details', { class: 'notes' }, el('summary', {}, 'Teaching points and answers'), el('div', { class: 'plan' }, codeAt(b).map(id => el('div', {}, el('h4', {}, el('a', link(id), MISSIONS[id].title)), el('p', {}, storyOf(MISSIONS[id])), missionNotes(id))))));
   const labNotes = id => [el('p', {}, el('b', {}, 'In your lesson: '), LABS[id].teach), el('p', {}, el('b', {}, 'The computing: '), LABS[id].how), CT[id] ? el('p', {}, el('b', {}, 'The thinking skill: '), `${skill(id)[0]} (${skill(id)[1]}). Students read: “${CT[id][1]}”`) : ''];
 
-  // `from` is the lesson whose class screen was open: the page comes back to its card.
-  function teachers(b, from) {
+  // Each lesson has an address on the teacher pages. #teachers-4-learning opens its plan on the page for that level, and #teachers-all-learning-4 opens it in the guide.
+  // What was open and the link that was pressed stay with the page in the browser's history, so that Back returns to the same place.
+  const TOPICS = [...MAP.map(m => m.id), 'coding'], folds = () => [...main.querySelectorAll('details')], planIn = card => (card.matches('details') ? card : card.querySelector(':scope>details')); let topic = 0;
+  const moveTo = hash => { now = hash; history.replaceState(null, '', '#' + hash); };
+  const planAt = id => { const b = /^teachers-([1-6])/.exec(now)?.[1]; return b ? `teachers-${b}-${id.replace(/-\d$/, '')}` : 'teachers-all-' + id; };
+  const keepPlace = a => history.replaceState({ topic, open: folds().flatMap((d, i) => (d.open ? [i] : [])), link: [...main.querySelectorAll('a')].indexOf(a), top: a.getBoundingClientRect().top }, '');
+  function backToPlace({ open, link, top }) {
+    folds().forEach((d, i) => { d.open = open.includes(i); });
+    const a = main.querySelectorAll('a')[link]; if (!a) return;
+    a.focus({ preventScroll: true }); scrollBy({ top: a.getBoundingClientRect().top - Math.min(Math.max(top, 0), innerHeight * .8), behavior: 'instant' });
+  }
+  main.addEventListener('click', e => {
+    if (!/^teachers/.test(now)) return;
+    const a = e.target.closest('a'), d = e.target.closest('summary')?.parentElement, card = d && (d.dataset.card ? d : d.parentElement), id = card?.dataset.card;
+    if (a) keepPlace(a); else if (id && !d.open) moveTo(planAt(id)); else if (id && now === planAt(id)) moveTo(/^teachers-[1-6]/.test(now) ? now.slice(0, 10) : LABS[id] ? 'teachers-subjects' : 'teachers-all-' + id.replace(/-\d$/, ''));
+  }, true);
+
+  function teachers(b, k) {
     if (b) return teachLevel(b);
     document.title = 'For teachers';
     // Learning outcomes, one big idea at a time.
     const tabs = el('div', { class: 'rounds' }), pane = el('div', { class: 'lessons' }), show = k => {
-      const m = MAP[k]; tabs.replaceChildren(...[...MAP.map(x => x.name), 'Coding'].map((n, i) => btn(n, () => show(i), 'tab', { 'aria-pressed': String(i === k) })));
+      const m = MAP[k]; topic = k; tabs.replaceChildren(...[...MAP.map(x => x.name), 'Coding'].map((n, i) => btn(n, () => { show(i); moveTo('teachers-all-' + TOPICS[i]); }, 'tab', { 'aria-pressed': String(i === k) })));
       const cards = BANDS.map(B => (m ? lesson(`${m.id}-${B.id}`, B.name) : missionsOf(B.id, B.name)));
       pane.replaceChildren(el('div', {}, el('p', { class: 'hook' }, m ? m.ask : 'How do we write a program, test it and mend it?'), el('div', { class: 'stairs' }, BANDS.map((B, i) => btn([el('small', {}, B.short), el('b', {}, m ? m.titles[i] : KIND(B.id))], () => { cards[i].scrollIntoView(); cards[i].querySelector('a').focus({ preventScroll: true }); }, 'b' + B.id)))), ...cards);
     };
-    show(from ? (coding(from) ? MAP.length : MAP.findIndex(m => m.id === from.split('-')[0])) : 0);
+    show(Math.max(0, k));
     main.replaceChildren(el('section', { class: 'band top teachtop' }, el('h1', {}, 'For teachers'), el('p', { class: 'hook' }, 'You do not need a computing background. Each of the 36 lessons has a plan and a version that needs no devices. The subject labs are for teachers of every subject.'),
         el('h2', {}, 'Which level do you teach?'), el('p', {}, 'Pick it to see only the lessons, labs and missions for your class. This page opens there the next time, on this device.'), picker(0),
         el('p', {}, 'Or go straight to ', el('a', { href: '#teachers-subjects' }, 'your subject'), ', ', el('a', { href: '#teachers-coding' }, 'the coding missions'), ' or ', el('a', { href: '#projects' }, 'the AI projects'), '.')),
@@ -349,7 +365,7 @@
       el('section', { class: 'band' }, el('h2', {}, '21st Century Competencies'), el('p', {}, 'Every activity ends with a challenge to do with other people, away from the screen. Each one practises one of ', el('a', { href: 'https://www.moe.gov.sg/education-in-sg/21st-century-competencies' }, 'MOE’s emerging 21st Century Competencies'), ', and the notes say what to look for. The matching is ours, not MOE’s.'),
         el('div', { class: 'levels' }, Object.entries(E21).map(([k, [n, d]]) => el('article', { class: 'ccbox ' + k }, el('h3', {}, n), el('p', {}, d), el('ul', { class: 'plain' }, ids.filter(i => CC[i][0] === k).sort((x, y) => ref(x).b - ref(y).b).map(i => el('li', {}, el('a', link(i), ref(i).title), ` (${ref(i).band.short})`)))))),
         el('h2', { id: 'bysubject' }, 'Find your subject'), el('p', {}, 'Each lab takes about ten minutes and starts from something your subject already teaches. Use it as a starter, then go back to your lesson.'),
-        el('div', { class: 'folds' }, labIds.map(id => el('details', { class: 'notes b' + LABS[id].b }, el('summary', {}, el('span', {}, el('b', {}, LABS[id].subject), ` ${LABS[id].title}`), el('b', { class: 'lv' }, BANDS[LABS[id].b - 1].short)), el('p', {}, el('a', link(id), 'Open the lab')), labNotes(id), printRow(id))))),
+        el('div', { class: 'folds' }, labIds.map(id => el('details', { class: 'notes b' + LABS[id].b, 'data-card': id }, el('summary', {}, el('span', {}, el('b', {}, LABS[id].subject), ` ${LABS[id].title}`), el('b', { class: 'lv' }, BANDS[LABS[id].b - 1].short)), el('p', {}, el('a', link(id), 'Open the lab')), labNotes(id), printRow(id))))),
       el('section', { class: 'band tinted' }, el('div', { class: 'cols' }, el('div', {}, el('h2', { id: 'bycoding' }, 'Coding missions'), el('p', {}, 'There are four missions for each level. Primary pupils build with blocks and see the Python beside them. From Secondary 1, students type Python 3, the real language. Nothing needs installing, and nothing is sent anywhere. The first run downloads about 6 MB, so open one mission on each device before a lesson.'), el('p', {}, '“Step by step” shows each line as it runs and what the variables hold, for up to 12 variables and 600 steps. Use it on the class screen, and ask what will change next.')),
           el('div', {}, el('h2', {}, 'Endless practice'), el('p', {}, 'Every activity makes fresh puzzles at three levels, so no two students need to get the same ones. A wrong answer gets a hint about that mistake, such as counting the gaps instead of the lamps. After three tries the page shows the working and offers a new puzzle.'), el('p', {}, 'Mixed practice for each level: ', ...BANDS.flatMap((x, i) => [i ? ', ' : '', el('a', { href: '#mix-' + x.id }, x.short)]), '.'))),
         el('h2', {}, 'Lesson notes for your level'), el('p', {}, 'Each level has its own page, with the lesson plans, the questions to ask, what to watch for and the answers.'), picker(0, 'Lesson notes for your level')));
@@ -379,7 +395,7 @@
   const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
   const PROJECT = { 3: ['Our neighbourhood storybook', 5], 4: ['A small AI for a real need', 8], 5: ['A small AI for a real need', 8] };
   function byTime(b, mine, labs, cards) {
-    const go = (id, more) => el('li', {}, btn([el('b', {}, id === 'code' ? 'Coding' : titleOf(id)), ' ', el('small', {}, more)], () => { const c = cards[id], d = ACTIVITIES[id] && c.querySelector(':scope>details'); if (d) d.open = true; c.scrollIntoView(); c.querySelector('h3 a,a').focus({ preventScroll: true }); }, 'pickline'));
+    const go = (id, more) => el('li', {}, btn([el('b', {}, id === 'code' ? 'Coding' : titleOf(id)), ' ', el('small', {}, more)], () => { const c = cards[id], d = ACTIVITIES[id] && c.querySelector(':scope>details'); if (d) { d.open = true; moveTo(planAt(id)); } c.scrollIntoView(); c.querySelector('h3 a,a').focus({ preventScroll: true }); }, 'pickline'));
     const all = [...mine, ...labs].reduce((t, id) => t + timeOf(id), 0), box = (title, ...kids) => el('article', {}, el('h3', {}, title), ...kids), part = mine.filter(id => SHORT[id]), P = PROJECT[b];
     return el('div', { class: 'levels times' },
       box('Ten minutes', el('p', {}, 'A lab, to start a lesson in another subject:'), el('ul', {}, labs.map(id => go(id, LABS[id].subject))), el('p', {}, 'Or part of a computing lesson:'), el('ul', {}, part.map(id => go(id, stepsOf(id))))),
@@ -391,7 +407,7 @@
   function teachLevel(b) {
     const B = BANDS[b - 1], mine = ids.filter(id => ref(id).b === b), labs = labIds.filter(id => LABS[id].b === b), N = COUNT[labs.length], who = learner(b), cards = { code: missionsOf(b, KIND(b)) }; document.title = `For teachers: ${B.name}`;
     for (const id of mine) cards[id] = lesson(id, ref(id).idea.name);
-    for (const id of labs) cards[id] = el('article', { class: `lablet b${b}` }, el('a', { class: 'lablink', ...link(id) }, picture(id), el('small', {}, LABS[id].subject), el('b', {}, LABS[id].title)), el('p', {}, el('b', {}, 'In your lesson: '), LABS[id].teach), el('details', { class: 'notes' }, el('summary', {}, 'The computing in it'), labNotes(id).slice(1)), printRow(id));
+    for (const id of labs) cards[id] = el('article', { class: `lablet b${b}`, 'data-card': id }, el('a', { class: 'lablink', ...link(id) }, picture(id), el('small', {}, LABS[id].subject), el('b', {}, LABS[id].title)), el('p', {}, el('b', {}, 'In your lesson: '), LABS[id].teach), el('details', { class: 'notes' }, el('summary', {}, 'The computing in it'), labNotes(id).slice(1)), printRow(id));
     main.replaceChildren(el('section', { class: `band top scene teachtop s${b} b${b}` }, el('p', { class: 'crumb' }, el('a', { href: '#teachers-all' }, 'For teachers'), ` / ${B.name}`),
         el('div', { class: 'meet' }, el('div', { class: 'pairup' }, KIDS[b - 1].map(k => el('img', { class: 'host', src: `art/${k}.webp`, alt: '' }))), el('div', { class: 'bubble' }, el('h1', {}, `Teaching ${B.name}`), el('p', { class: 'hook' }, `Your level on one page: six lessons, four coding missions and ${N} subject labs.`)))),
       el('section', { class: 'band pickband' }, picker(b)),
@@ -399,7 +415,7 @@
       el('section', { class: 'band' }, el('h2', {}, 'Six lessons'), el('p', {}, `The outcome says what a ${who} can do after the lesson. The check is a question on a case the ${who} has not met before. A ${who} who can answer it alone and explain it is ready to move on. The stars on the ${who}s’ pages show what was done on that device, with or without help, so they do not replace the check.`), el('p', {}, `Show the check on the class screen, where each answer stays hidden until you ask for it, or print it as slips.${b === 1 ? ' Read it aloud to pupils who cannot read it yet.' : ''} A ${who} can answer in speech, in a drawing or in writing.`), el('div', { class: 'lessons' }, mine.map(id => cards[id])),
         el('h2', {}, 'Coding'), el('p', {}, b < 3 ? 'Pupils build with blocks and see the Python beside them.' : b === 3 ? 'Pupils build with blocks, and can switch to Python when they are ready.' : 'Students type Python 3, the real language. Nothing needs installing.', ' The first run downloads about 6 MB, so open one mission on each device before the lesson.'), el('div', { class: 'lessons' }, cards.code)),
       el('section', { class: 'band tinted' }, el('h2', {}, 'Labs for other subjects'), el('p', {}, 'Each lab takes about ten minutes. Use it as a starter, then go back to your lesson.'), el('div', { class: 'levels' }, labs.map(id => cards[id])),
-        el('h2', {}, 'More for this level'), el('p', {}, el('a', { href: '#mix-' + b }, 'Mixed practice'), ` gives fresh puzzles from all six big ideas. `, el('a', toLevel(b), `The ${who}s’ page`), ' shows the path that they follow. ', el('a', { href: '#teachers-all' }, 'The guide for all levels'), ' shows how each big idea grows from Primary 1 to JC 2.')));
+        el('h2', {}, 'More for this level'), el('p', {}, el('a', { href: '#mix-' + b }, 'Mixed practice'), ` gives fresh puzzles from all six big ideas. `, el('a', toLevel(b), `The ${who}s’ page`), ' shows the path that they follow. ', el('a', { href: '#teachers-all' }, 'The guide for all levels'), ' shows how each big idea grows from Primary 1 to JC 2.'), el('p', {}, 'An open lesson plan has its own address in the browser, so you can bookmark it or send it to a colleague.')));
   }
 
   // Many games draw their buttons again after a press, and the browser then forgets where the focus was. Give it to the new button with the same name,
@@ -421,14 +437,16 @@
     if (h === 'main') return main.focus();
     quiet(); was = now;
     const ck = /^check-((?:steps|codes|sorting|networks|rules|learning|coding)-[1-6])$/.exec(h)?.[1], from = asked || /^check-(.+)$/.exec(was)?.[1]; asked = '';
-    const lv = /^level-([1-6])(?:-(labs|code))?$/.exec(h), mx = /^mix-([1-6])$/.exec(h), tl = /^teachers(?:-([1-6]|all|subjects|coding))?$/.exec(h);
+    const lv = /^level-([1-6])(?:-(labs|code))?$/.exec(h), mx = /^mix-([1-6])$/.exec(h), tl = /^teachers(?:-([1-6]|all|subjects|coding)(?:-(.+))?)?$/.exec(h), own = tl?.[2] && [tl[2], `${tl[2]}-${tl[1]}`].find(x => CHECKS[x] || LABS[x]), left = tl && history.state?.open && history.state;
     now = h; document.body.toggleAttribute('data-class', !!CHECKS[ck]);
-    if (CHECKS[ck]) classCheck(ck); else if (ACTIVITIES[h]) activity(h); else if (LABS[h]) lab(h); else if (MISSIONS[h]) mission(h); else if (h === 'code') playground(); else if (mx) mix(+mx[1]); else if (lv) level(+lv[1], lv[2]); else if (tl) { const b = tl[1]?.length > 1 ? 0 : +(tl[1] || saved.teacher || 0); if (b && !tl[1]) history.replaceState(null, '', '#teachers-' + b); teachers(b, from); now = location.hash.slice(1); } else if (h === 'code-for-fun' || h === 'projects') codeForFun(); else home();
+    if (CHECKS[ck]) classCheck(ck); else if (ACTIVITIES[h]) activity(h); else if (LABS[h]) lab(h); else if (MISSIONS[h]) mission(h); else if (h === 'code') playground(); else if (mx) mix(+mx[1]); else if (lv) level(+lv[1], lv[2]); else if (tl) { const b = tl[1]?.length > 1 ? 0 : +(tl[1] || saved.teacher || 0); if (!tl[1]) history.replaceState(null, '', '#teachers-' + (b || 'all')); teachers(b, left ? left.topic : TOPICS.indexOf((from || tl[2] || '').split('-')[0])); now = location.hash.slice(1); } else if (h === 'code-for-fun' || h === 'projects') codeForFun(); else home();
     document.querySelectorAll('header nav a').forEach(a => { if (a.hash === '#' + (tl ? 'teachers' : h === 'projects' ? 'code-for-fun' : ['code-for-fun', 'subjects'].includes(h) ? h : h === 'code' || MISSIONS[h] ? 'code' : 'home')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     const spot = document.getElementById(lv?.[2] ? { labs: 'path', code: 'coding' }[lv[2]] : tl ? { subjects: 'bysubject', coding: 'bycoding' }[tl[1]] : ['subjects', 'levels', 'journey', 'projects'].includes(h) ? h : '');
     if (first !== true) { scrollTo(0, 0); main.focus({ preventScroll: true }); }
     if (spot) { spot.scrollIntoView(); spot.tabIndex = -1; spot.focus({ preventScroll: true }); }
-    const card = tl && from && main.querySelector(`[data-card="${from}"]`); if (card) { card.scrollIntoView(); (card.querySelector('.checkrow a') || card.querySelector('a')).focus({ preventScroll: true }); }
+    if (left) return backToPlace(left);
+    const cardOf = id => tl && id && main.querySelector(`[data-card="${id}"]`), card = cardOf(from) || cardOf(own); if (cardOf(own)) planIn(cardOf(own)).open = true;
+    if (card) { card.scrollIntoView(); ((cardOf(from) && card.querySelector('.checkrow a')) || card.querySelector('summary,a')).focus({ preventScroll: true }); }
   }
   addEventListener('hashchange', route); route(true);
 }
