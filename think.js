@@ -151,15 +151,15 @@ PLAY['sorting-4'] = (box, done) => rounds(box, ['Merge by hand', 'The race', 'Th
   }
 }, done);
 
-// A small table to question, with the matching SQL.
-const AIRCON = [['Lab 1', 3, 9, 4, 'yes'], ['Room 2A', 2, 19, 6, 'no'], ['Hall', 1, 18, 9, 'yes'], ['Room 3C', 3, 20, 5, 'no'], ['Library', 2, 14, 7, 'yes'], ['Room 3A', 3, 11, 3, 'yes'], ['Music room', 4, 19, 8, 'no'], ['Room 4B', 4, 16, 2, 'no'], ['Lab 2', 3, 18, 4, 'yes'], ['Room 1D', 1, 13, 5, 'no'], ['Art room', 4, 10, 6, 'yes'], ['Room 2C', 2, 21, 3, 'no']].map(([room, level, hour, units, booked]) => ({ room, level, hour, units, booked }));
+// A small table to question, with the matching SQL. The unbooked sessions at 17 and 18 show a wrong test at the edge, and no other column picks the same rooms.
+const AIRCON = [['Lab 1', 3, 9, 4, 'yes'], ['Room 2A', 2, 19, 6, 'no'], ['Hall', 1, 18, 9, 'yes'], ['Room 3C', 3, 20, 5, 'no'], ['Library', 2, 14, 7, 'yes'], ['Room 3A', 3, 11, 3, 'yes'], ['Music room', 4, 19, 8, 'no'], ['Room 4B', 4, 17, 4, 'no'], ['Lab 2', 3, 18, 4, 'yes'], ['Dance studio', 1, 18, 10, 'no'], ['Art room', 4, 10, 6, 'yes'], ['Room 2C', 2, 21, 3, 'no']].map(([room, level, hour, units, booked]) => ({ room, level, hour, units, booked }));
 const OPS = { '=': (a, b) => a === b, '>': (a, b) => a > b, '>=': (a, b) => a >= b, '<': (a, b) => a < b };
 const query = ({ where = [], sort = '', desc = false }) => { const r = AIRCON.filter(t => where.every(([c, o, v]) => OPS[o](t[c], v))); if (sort) r.sort((a, b) => (a[sort] > b[sort] ? 1 : a[sort] < b[sort] ? -1 : 0) * (desc ? -1 : 1)); return r; };
 PLAY['sorting-5'] = (box, done) => {
   const Q = [
     { ask: 'Case 1. A technician is going to level 3. Show only the rooms on level 3.', want: { where: [['level', '=', 3]] }, good: 'Four rooms. One condition was enough.', hint: 'You need one condition: which column holds the level?' },
-    { ask: 'Case 2. After 6 pm, nobody had booked some rooms, but the air-con was on. Show every unbooked room from hour 18 onwards.', want: { where: [['hour', '>=', 18], ['booked', '=', 'no']] }, good: 'Four rooms were cooled for nobody. Both conditions must be true, so you joined them with AND.', hint: 'You need two conditions: one on hour and one on booked. Does hour 18 itself count?' },
-    { ask: 'Case 3. Of all the unbooked rooms, which one used the most units? Show the unbooked rooms with the worst one at the top.', want: { where: [['booked', '=', 'no']] }, top: 'Music room', good: 'The Music room wasted the most: 8 units. Sorting put the answer in the first row.', hint: 'Filter on booked first. Then sort by units, with the biggest first.' },
+    { ask: 'Case 2. From 6 pm, the air-con was on in some rooms that nobody had booked. Flag them for a check: show every unbooked room from hour 18 onwards.', want: { where: [['hour', '>=', 18], ['booked', '=', 'no']] }, good: 'Five rooms are flagged for a check. Both conditions must be true, so you joined them with AND. A room with no booking may still have people in it, so ask before you call it waste.', hint: 'You need two conditions: one on hour and one on booked. Does hour 18 itself count?' },
+    { ask: 'Case 3. Which unbooked room used the most units? Show all the unbooked rooms in order, from the most units to the fewest.', want: { where: [['booked', '=', 'no']] }, order: true, good: 'The Dance studio comes first, with 10 units, so check it first. Sorting put the answer in the first row.', hint: 'Filter on booked first. Then sort by units, with the biggest first.' },
   ];
   rounds(box, ['Case 1', 'Case 2', 'Case 3'], (i, pane, won) => {
     const c = Q[i], out = say(), id = k => 'so5' + k, sel = (k, label, opts) => el('select', { id: id(k), 'aria-label': label, onchange: () => draw() }, opts.map(([v, t]) => el('option', { value: v }, t)));
@@ -169,8 +169,15 @@ PLAY['sorting-5'] = (box, done) => {
     const table = rows => el('table', { class: 'data' }, el('thead', {}, el('tr', {}, ['room', ...cols].map(h => el('th', { scope: 'col' }, h)))), el('tbody', {}, rows.length ? rows.map(r => el('tr', {}, ['room', ...cols].map(h => el('td', {}, r[h])))) : el('tr', {}, el('td', { colspan: 5 }, 'No rows fit.'))));
     const draw = () => { const q = read(); sql.textContent = 'SELECT * FROM aircon' + q.where.map(([a, b, v], k) => `\n${k ? 'AND' : 'WHERE'} ${a} ${b} ${a === 'booked' ? `'${v}'` : Number.isNaN(v) ? '…' : v}`).join('') + (q.sort ? `\nORDER BY ${q.sort}${q.desc ? ' DESC' : ''}` : '') + ';'; tbl.replaceChildren(table(query(q))); tell(out, ''); };
     pane.append(el('p', {}, el('b', {}, c.ask)), el('div', { class: 'program wide' }, f.map((x, k) => el('div', { class: 'row' }, el('span', {}, k ? 'and' : 'Show rows where'), x.col, x.op, x.val)), el('div', { class: 'row' }, el('span', {}, 'Sort by'), sort, dir)), el('p', { class: 'quiet' }, 'The same question in SQL, the language most databases use:'), sql, tbl, el('div', { class: 'row' }, btn('Check my answer', () => {
-      const got = query(read()), want = query(c.want), same = got.length === want.length && want.every(r => got.includes(r));
-      if (same && (!c.top || got[0].room === c.top)) { tell(out, c.good, 'good'); won(); } else tell(out, same ? 'The right rooms, but the worst one is not at the top yet. ' + c.hint : `You have ${S(got.length, 'row')}. ` + c.hint, 'try');
+      // The reply names one row that should not be there, or one that is missing, so that it is about this attempt.
+      const q = read(), got = query(q), want = query(c.want), about = r => `${r.room} (level ${r.level}, hour ${r.hour}, ${r.booked === 'yes' ? 'booked' : 'not booked'})`, extra = got.find(r => !want.includes(r)), missing = want.find(r => !got.includes(r)), no = t => tell(out, t, 'try');
+      if (q.where.some(([, , v]) => v === '' || Number.isNaN(v))) return no('Type a value for each condition.');
+      if (q.where.some(([a, , v]) => a === 'booked' && !['yes', 'no'].includes(v))) return no('The booked column holds yes or no.');
+      if (q.where.length < c.want.where.length) return no(`You have ${S(got.length, 'row')}. ${c.hint}`);
+      if (extra) return no(`Look at ${about(extra)}. Does it answer the question?`);
+      if (missing) return no(`${about(missing)} is not in your table. Should it be?`);
+      if (c.order && got.some((r, k) => k && r.units > got[k - 1].units)) return no('These are the right rooms. ' + (q.sort === 'units' ? 'The fewest units are at the top. Turn the order round.' : q.sort ? `They are sorted by ${q.sort}. Which column holds the power that each room used?` : 'Now sort them, with the most units at the top.'));
+      tell(out, c.good, 'good'); won();
     })), out);
     draw();
   }, done);

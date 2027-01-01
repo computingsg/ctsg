@@ -19,7 +19,7 @@ There is no build step. Serve the folder from any web host. To try it on your ow
 | `code.js` | The code editor: blocks, Python, running, checking, stepping and plain-word error messages |
 | `code-worker.js` | Runs the student's Python in the background, with a small `turtle` for drawing |
 | `vendor/` | Pyodide (Python for the browser) and Blockly (blocks), with their licences |
-| `app.js` | Pages, questions, stars and the read-aloud buttons. For teachers: `#teachers-all` is the guide for every level, `#teachers-1` to `#teachers-6` are the pages for one level each, and `#teachers` opens the level that the teacher picked last on that device. |
+| `app.js` | Pages, questions, stars and the read-aloud buttons. For teachers: `#teachers-all` is the guide for every level, `#teachers-1` to `#teachers-6` are the pages for one level each, and `#teachers` opens the level that the teacher picked last on that device. The part called Printing makes two sheets for every activity, lab and mission: one for the teacher, with the answers, and one for pupils, without them. Both are made from the same words as the page. |
 | `style.css` | The look. Each level has its own colour: `.b1` to `.b6`. |
 | `art/` | Characters and scenes. Characters have an age: `-p` primary, `-s` secondary, `-j` JC. `act-*` is the picture for an activity and `lab-*` for a subject lab. |
 | `voice/` | Recorded read-aloud clips |
@@ -41,7 +41,7 @@ There is no build step. Serve the folder from any web host. To try it on your ow
 
 To add a subject lab, copy an entry in `labs.js`, then add `art/lab-<id>.webp` and record the voice in the same way.
 
-To add a coding mission, copy an entry in `missions.js`. The page compares what the student's program does with what `solution` does, so check that `start` does not pass and that `solution` does. A drawing mission needs a preview, `art/<id>.svg`.
+To add a coding mission, copy an entry in `missions.js`. The page compares what the student's program does with what `solution` does, so check that `start` does not pass and that `solution` does. If the program must use a loop, or must not use Python’s own sorting, say so in `need`. The page looks for it in the program itself, not in its text or comments. A drawing mission needs a preview, `art/<id>.svg`.
 
 A puzzle maker returns a question, the answer, a hint and `traps` or option tips: the wrong answers that a common mistake gives, each with a hint about that mistake. For P1 to P4 the question is a fixed sentence in `STEMS`, so that it has a voice clip.
 

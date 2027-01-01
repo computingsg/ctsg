@@ -271,10 +271,10 @@ const ACTIVITIES = {
     maths: 'Coordinates, distance between points, and percentages', links: [],
     teach: { aim: 'Choose examples to train a simple classifier, then test it on items it has not seen. Sort its mistakes into kinds, and decide which items a person should check.',
       check: 'Stop changing the helper. Show four new items with their labels hidden, and the student writes each prediction before the labels are shown. The student sorts the mistakes into dirty items let in and clean items thrown away, and explains why the training items cannot be the test.',
-      lesson: ['Look at photos of a clean and a spoilt recycling bin. Who is affected? (6 min)', 'Pairs choose examples, predict the weak spots on the chart, then test (16 min).', 'Compare 1 and 3 nearest examples. What changes near the border? (8 min)', 'Discuss: would a poster, a better bin or an AI helper work best? (10 min)'],
+      lesson: ['Look at photos of a clean and a spoilt recycling bin. Who is affected? (6 min)', 'Pairs choose examples, predict the weak spots on the chart and test. Then they lock the helper and take the last test (16 min).', 'Compare 1 and 3 nearest examples. What changes near the border? (8 min)', 'Discuss: would a poster, a better bin or an AI helper work best? (10 min)'],
       unplugged: 'Stick item cards on a floor grid. For a new item, the three nearest cards vote.',
       ask: ['Which mistake is worse here: a dirty item let in, or a clean one thrown away?', 'Does this problem need AI at all?'],
-      watch: 'Students may keep changing examples until the test is perfect. Explain that a second, unseen test would then be needed.' } },
+      watch: 'Students may keep changing examples until the practice items are all right. Ask why the last test, with the helper locked, gives the fairer score.' } },
   'learning-5': {
     time: 45, hook: 'A sensor could call for help when a senior living alone falls. When should it ring? And does it work equally well for everyone?',
     qs: [

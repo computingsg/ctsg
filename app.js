@@ -37,25 +37,29 @@
   // Endless practice. ids is one activity, or every activity of a level for mixed practice.
   const HARD = ['Easy', 'Medium', 'Hard'];
   const solved = id => saved['p:' + id] || [0, 0, 0];
+  // What was typed, without commas, spaces or a percent sign. A percentage typed as a decimal gets a reply that says how to change it.
+  const typed = inp => inp.value.trim().replace(/[−–]/, '-').replace(/[,\s]|%$/g, ''), whole = q => 'Type a whole number.' + (/percent/.test(q) ? ' As a percentage, 0.5 is 50.' : '');
   function drill(ids_) {
     const mixed = ids_.length > 1, box = el('div', { class: 'drill stage' }), bar = el('div', { class: 'rounds' }), pane = el('div'); let d = 1, run = 0, last = '';
     const label = k => { const n = ids_.reduce((t, id) => t + solved(id)[k], 0); return `${HARD[k]}${n ? ` · ${n} solved` : ''}`; };
     const tabs = () => bar.replaceChildren(...HARD.map((_, k) => btn(label(k), () => { d = k + 1; run = 0; fresh(); }, 'tab', { 'aria-pressed': String(k + 1 === d) })), el('span', { class: 'streak', role: 'status' }, run ? `${run} in a row ${'★'.repeat(Math.min(run, 5))}` : ''));
-    function fresh(focus) {
-      quiet(); tabs(); let id, p, k = 0; do { const pool = mixed ? ids_.filter(x => x !== last) : ids_; id = pool[Math.floor(Math.random() * pool.length)]; p = GEN[id](d); } while (JSON.stringify(p) === fresh.was && k++ < 9); last = id; fresh.was = JSON.stringify(p);
+    // A mixed puzzle changes the activity each time. "Another one like it" stays on the activity, with new numbers and the same kind of question where there is one.
+    const kind = p => p.q.replace(/\d[\d.,]*|True|False/g, '#').split(' ').slice(0, 5).join(' ');
+    function fresh(focus, again) {
+      quiet(); tabs(); let id, p, k = 0; do { const pool = again && last ? [last] : mixed ? ids_.filter(x => x !== last) : ids_; id = pool[Math.floor(Math.random() * pool.length)]; p = GEN[id](d); } while ((JSON.stringify(p) === fresh.was || (again === fresh.d && kind(p) !== fresh.kind)) && k++ < 40); last = id; fresh.was = JSON.stringify(p); fresh.kind = kind(p); fresh.d = d;
       const out = say(), after = el('div', { class: 'row' }), ask_ = el('p', { class: 'ask', tabindex: '-1' }, p.q); let tries = 0, over = false;
-      const next = (t, cls) => btn(t, () => fresh(true), cls);
+      const next = cls => btn(mixed ? 'Next mixed puzzle' : 'Next puzzle', () => fresh(true), cls);
       const mark = (ok, tip) => {
         if (over) return; tries++;
-        if (!ok) { if (tries === 1) run = 0; tabs(); tell(out, tries === 1 ? 'Not yet. ' + (tip || p.hint) : tries === 2 ? 'Not yet. ' + (tip ? tip + ' ' : '') + p.hint : 'Here is how: ' + p.why, 'try'); if (tries === 3) after.replaceChildren(next('Try another one like it', 'btn'), mixed ? el('a', { class: 'btn alt', ...link(id) }, `Go back to ${titleOf(id)}`) : '', d > 1 ? btn(`Try ${HARD[d - 2]}`, () => { d--; fresh(true); }, 'btn alt') : ''); return; }
+        if (!ok) { if (tries === 1) run = 0; tabs(); tell(out, tries === 1 ? 'Not yet. ' + (tip || p.hint) : tries === 2 ? 'Not yet. ' + (tip ? tip + ' ' : '') + p.hint : 'Here is how: ' + p.why, 'try'); if (tries === 3) after.replaceChildren(...[btn('Try another one like it', () => fresh(true, d)), d > 1 && btn(`Try ${HARD[d - 2]}`, () => { d--; fresh(true, d); }, 'btn alt'), mixed && next('btn alt'), mixed && el('a', { class: 'btn alt', ...link(id) }, `Go back to ${titleOf(id)}`)].filter(Boolean)); return; }
         over = true; tell(out, 'Correct. ' + p.why, 'good');
         if (tries === 1) { run++; const c = [...solved(id)]; c[d - 1]++; saved['p:' + id] = c; save(); } tabs();
-        after.replaceChildren(next('Next puzzle', 'btn'), run >= 3 && d < 3 ? btn(`Ready for ${HARD[d]}?`, () => { d++; run = 0; fresh(true); }, 'btn alt') : '');
+        after.replaceChildren(next('btn'), run >= 3 && d < 3 ? btn(`Ready for ${HARD[d]}?`, () => { d++; run = 0; fresh(true); }, 'btn alt') : '');
         after.firstChild.focus({ preventScroll: true });
       };
       const parts = [el('div', { class: 'askrow' }, ask_, id in STEMS ? voice(`${id}-p${d}`, 'Listen', 'listen mini') : ''), mixed ? el('p', { class: 'quiet' }, `From ${titleOf(id)}`) : '', p.fig ? el('div', { class: 'pfig', html: p.fig }) : ''];
       if (p.opts) { const order = p.opts.map((o, i) => [Math.random(), o, i]).sort((x, y) => x[0] - y[0]), pics = p.opts.some(o => o[0].h); const bs = order.map(([, [t, tip], i]) => btn('', () => { if (over) return; bs.forEach(b => b.classList.remove('wrong')); bs[order.findIndex(o => o[2] === i)].classList.add(i ? 'wrong' : 'right'); mark(!i, tip); }, 'opt')); order.forEach(([, [t]], k_) => { if (t.h) bs[k_].innerHTML = t.h; else bs[k_].textContent = t; }); parts.push(el('div', { class: 'opts' + (pics ? ' pics' : ' short') }, bs)); }
-      else { const inp = el('input', { id: 'drill-in', inputmode: id === 'learning-6' ? 'text' : 'numeric', size: 7, autocomplete: 'off' }); parts.push(el('form', { class: 'row', onsubmit: e => { e.preventDefault(); const v = inp.value.trim().replace(/[−–]/, '-').replace(/[,\s]/g, ''); if (!/^-?\d+$/.test(v)) return over || tell(out, 'Type a whole number.', 'try'); mark(+v === p.num, (p.traps.find(t => t[0] === +v) || [])[1]); } }, el('label', { for: 'drill-in' }, 'Answer'), inp, el('button', { class: 'btn' }, 'Check'))); }
+      else { const inp = el('input', { id: 'drill-in', inputmode: id === 'learning-6' ? 'text' : 'numeric', size: 7, autocomplete: 'off' }); parts.push(el('form', { class: 'row', onsubmit: e => { e.preventDefault(); const v = typed(inp); if (!/^-?\d+$/.test(v)) return over || tell(out, whole(p.q), 'try'); mark(+v === p.num, (p.traps.find(t => t[0] === +v) || [])[1]); } }, el('label', { for: 'drill-in' }, 'Answer'), inp, el('button', { class: 'btn' }, 'Check'))); }
       pane.replaceChildren(...parts.filter(Boolean), out, after); if (focus) ask_.focus({ preventScroll: true });
     }
     box.append(bar, pane); fresh(); return box;
@@ -77,7 +81,7 @@
     main.replaceChildren(el('section', { class: `band top scene s${b} b${b}` }, el('p', { class: 'crumb' }, el('a', toLevel(b), B.name), ' / Coding mission'), el('div', { class: 'meet' }, el('img', { class: 'host', src: `art/${who}.webp`, alt: '' }), el('div', { class: 'bubble' }, el('h1', {}, m.title), el('p', { class: 'hook' }, m.story), voice(id, 'Read it to me')))),
       el('nav', { class: `band trail b${b}`, 'aria-label': `Coding missions, ${B.name}` }, el('ol', {}, all.map((x, i) => el('li', { class: x === id ? 'here' : saved[x] ? 'done' : '' }, el('a', { ...link(x), 'aria-current': x === id ? 'step' : false }, el('b', {}, saved[x] && x !== id ? '★' : i + 1), el('span', {}, MISSIONS[x].title)))))),
       el('section', { class: `band play b${b}` }, stage),
-      el('section', { class: 'band' }, el('p', {}, el('b', {}, `Your computational thinking: ${SKILLS[m.skill][0].toLowerCase()}. `), SKILLS[m.skill][2]), el('p', {}, 'Same idea: ', el('a', link(m.kin), titleOf(m.kin)), ` (${ref(m.kin).band.short}). `, el('a', { href: '#code' }, 'Make your own program')), el('details', { class: 'notes' }, el('summary', {}, 'Teacher notes and answer'), missionNotes(id))),
+      el('section', { class: 'band' }, el('p', {}, el('b', {}, `Your computational thinking: ${SKILLS[m.skill][0].toLowerCase()}. `), SKILLS[m.skill][2]), el('p', {}, 'Same idea: ', el('a', link(m.kin), titleOf(m.kin)), ` (${ref(m.kin).band.short}). `, el('a', { href: '#code' }, 'Make your own program')), el('details', { class: 'notes' }, el('summary', {}, 'Teacher notes and answer'), printRow(id), missionNotes(id))),
       el('section', { class: `band onward b${b}` }, nxt ? el('a', { class: 'nextcard', ...link(nxt) }, el('span', { class: 'pic' }, el('img', { src: 'art/' + missionPic(nxt), alt: '', loading: 'lazy' })), el('span', {}, el('small', {}, up ? `Next level: ${BANDS[b].name}` : 'Next mission'), el('b', {}, MISSIONS[nxt].title), el('span', {}, KIND(+nxt[5])))) : el('a', { class: 'nextcard', href: '#code' }, el('span', { class: 'pic' }, el('img', { src: 'art/friends.webp', alt: '', loading: 'lazy' })), el('span', {}, el('small', {}, 'You finished every mission'), el('b', {}, 'Make your own program'))), el('p', {}, el('a', toLevel(b), `Back to all of ${B.name}`))));
     coder(stage, { id, mission: m, level: b, done: () => { if (!saved[id]) { saved[id] = 1; save(); } document.querySelector('.trail .here')?.classList.add('done'); } });
   }
@@ -106,7 +110,7 @@
     main.replaceChildren(el('section', { class: `band top labtop b${L.b}` }, el('p', { class: 'crumb' }, el('a', toLevel(L.b), BANDS[L.b - 1].name), ` / ${L.subject}`),
         el('div', { class: 'labhead' }, el('img', { src: `art/${id}.webp`, alt: '' }), el('div', { class: 'bubble' }, el('h1', {}, L.title), el('p', { class: 'hook' }, L.hook), voice(id, 'Read it to me')))),
       strip(id), el('section', { class: `band play b${L.b}` }, stage),
-      el('section', { class: 'band' }, el('div', { class: 'cols' }, el('div', { class: 'keep' }, el('h2', {}, 'What the computer did'), el('p', {}, L.how), voice(id + '-how'), CT[id] ? el('p', { class: 'thinkline' }, el('b', {}, `Your computational thinking: ${skill(id)[0].toLowerCase()}. `), CT[id][1]) : ''), el('div', {}, el('h2', {}, `In the ${L.subject} lesson`), el('p', {}, L.teach), kin ? el('p', {}, 'More on this idea: ', el('a', link(kin), titleOf(kin)), ` (${ref(kin).band.short})`) : ''))),
+      el('section', { class: 'band' }, el('div', { class: 'cols' }, el('div', { class: 'keep' }, el('h2', {}, 'What the computer did'), el('p', {}, L.how), voice(id + '-how'), CT[id] ? el('p', { class: 'thinkline' }, el('b', {}, `Your computational thinking: ${skill(id)[0].toLowerCase()}. `), CT[id][1]) : ''), el('div', {}, el('h2', {}, `In the ${L.subject} lesson`), el('p', {}, L.teach), printRow(id), kin ? el('p', {}, 'More on this idea: ', el('a', link(kin), titleOf(kin)), ` (${ref(kin).band.short})`) : ''))),
       onward(id));
     L.make(stage, () => { if (!saved[id]) { saved[id] = 1; save(); document.querySelector('.trail .here')?.classList.add('done'); } });
   }
@@ -160,6 +164,8 @@
         el('p', {}, 'The two primary lines follow ', el('a', { href: 'https://www.moe.gov.sg/news/forum-letter-replies/20260413-schools-introduce-ai-in-approach-that-is-age-and-development-appropriate' }, 'MOE’s approach to AI by age'), '. The line for secondary and JC is this site’s own suggestion. The projects respond to the ', el('a', { href: 'https://www.mddi.gov.sg/newsroom/-speech-by-mos-rahayu-mahzam-at-the-committee-of-supply-debate-2026/' }, '2027 update to Code for Fun'), ', which adds AI skills. They are community ideas, not official Code for Fun lessons.')));
   }
 
+  // The options in a fixed rotation, so that the right answer is not always first.
+  const optsOrder = (id, q, i) => { const n = q.opts.length, turn = (i * 2 + id.length + ref(id).b) % n; return q.opts.map((_, k) => (k + turn) % n); };
   function question(id, q, i) {
     const box = el('div', { class: 'q' }), out = say(), again = el('div', { class: 'row' }); let tries = 0, over = false;
     const mark = ok => {
@@ -169,14 +175,13 @@
     };
     box.append(el('div', { class: 'askrow' }, el('p', { class: 'ask' }, `${i + 1}. ${q.q}`), voice(`${id}-q${i + 1}`, 'Listen', 'listen mini')));
     if (q.opts) {
-      // A fixed rotation, so the right answer is not always first.
-      const n = q.opts.length, turn = (i * 2 + id.length + ref(id).b) % n, order = q.opts.map((_, k) => (k + turn) % n);
+      const order = optsOrder(id, q, i);
       const bs = order.map(k => btn(q.opts[k], () => { if (over) return; bs.forEach(b => b.classList.remove('right', 'wrong')); bs[order.indexOf(k)].classList.add(k === q.a ? 'right' : 'wrong'); mark(k === q.a); }, 'opt'));
       box.append(el('div', { class: 'opts' }, bs));
     } else {
       // A phone's number pad has no minus sign, so a question with a negative answer gets the full keyboard.
       const inp = el('input', { id: `${id}-q${i}`, inputmode: q.num < 0 ? 'text' : 'numeric', size: 6, autocomplete: 'off' });
-      box.append(el('form', { class: 'row', onsubmit: e => { e.preventDefault(); const v = inp.value.trim().replace(/[−–]/, '-').replace(/[,\s]/g, ''); if (!/^-?\d+$/.test(v)) return over || tell(out, 'Type a whole number.', 'try'); mark(+v === q.num); } }, el('label', { for: inp.id }, 'Answer'), inp, el('button', { class: 'btn' }, 'Check')));
+      box.append(el('form', { class: 'row', onsubmit: e => { e.preventDefault(); const v = typed(inp); if (!/^-?\d+$/.test(v)) return over || tell(out, whole(q.q), 'try'); mark(+v === q.num); } }, el('label', { for: inp.id }, 'Answer'), inp, el('button', { class: 'btn' }, 'Check')));
     }
     box.append(out, again); return box;
   }
@@ -190,6 +195,51 @@
 
   const syllabus = id => ACTIVITIES[id].syl ? el('div', { class: 'syl' }, el('b', {}, 'Fit with JC Maths (2027 syllabuses)'), el('ul', {}, ACTIVITIES[id].syl.map(t => el('li', {}, t)))) : '';
 
+  // ---------- Printing ----------
+  // A sheet that only the printer shows. The sheet for the teacher has the notes and the answers. The sheet for pupils has the questions and room to write, and no answers.
+  // It stays until the next tap or key, because a phone draws its print preview after print() has returned.
+  const SIGN = { EQ: '=', NEQ: '≠', LT: '<', LTE: '≤', GT: '>', GTE: '≥' };
+  const said = v => (typeof v === 'string' ? `“${v}”` : typeof v === 'number' ? String(v) : v.v || (v[0] === 'cmp' ? `${said(v[2])} ${SIGN[v[1]]} ${said(v[3])}` : /^ask/.test(v[0]) ? `ask “${v[1].trim()}” and get ${v[0] === 'ask' ? 'text' : 'a number'}` : `${v[0] === 'whole' ? 'whole part' : 'remainder'} of ${said(v[1])} ÷ ${said(v[2])}`));
+  const SAYS = { go: () => 'go forward', rt: () => 'turn right', lt: () => 'turn left', fd: x => `go forward ${said(x)}`, left: x => `turn left ${x} degrees`, right: x => `turn right ${x} degrees`, col: x => `use ${x}`, set: (x, y) => `set ${x} to ${said(y)}`, chg: (x, y) => `change ${x} by ${said(y)}`, print: x => `print ${said(x)}`, print2: (x, y) => `print ${said(x)} and then ${said(y)}`, rep: x => `repeat ${x} times`, for: (x, y, z) => `count ${x} from ${y} to ${z}` };
+  const inWords = list => el('ul', { class: 'inwords' }, list.flatMap(([t, ...a]) => (t === 'if' ? [el('li', {}, `if ${said(a[0])}`, inWords(a[1])), el('li', {}, 'else', inWords(a[2]))] : [el('li', {}, SAYS[t](...a), t === 'rep' ? inWords(a[1]) : t === 'for' ? inWords(a[3]) : '')])));
+  const lines = n => el('div', { class: 'lines' }, Array.from({ length: n }, () => el('i'))), room = mm => el('div', { class: 'room', style: `height:${mm}mm` });
+  const levelIs = id => (MISSIONS[id] ? +id[5] : levelOf(id)), nameOf = id => (MISSIONS[id] ? MISSIONS[id].title : titleOf(id));
+  function sheet(id, forPupils) {
+    const a = ACTIVITIES[id], L = LABS[id], m = MISSIONS[id], b = levelIs(id), who = learner(b), site = el('b', {}, `computing.sg/ctsg/#${id}`), p = (...t) => el('p', {}, ...t), part = (t, ...kids) => [el('h2', {}, t), ...kids], cols = (...parts) => el('div', { class: 'sheetcols' }, parts.map(x => el('div', {}, ...x)));
+    const kind = a ? `Big idea: ${ref(id).idea.name}` : L ? `${L.subject} lab` : `Coding mission ${id[7]} of 4 (${KIND(b)})`, time = a ? `${a.time} minutes` : L ? 'About 10 minutes' : '';
+    const top_ = el('div', { class: 'sheettop' }, el('div', {}, forPupils ? el('div', { class: 'whose' }, ['Name', 'Class', 'Date'].map(t => el('span', {}, t))) : '', el('small', {}, [BANDS[b - 1].name, kind, time].filter(Boolean).join(' · ')), el('h1', {}, nameOf(id)), el('p', { class: 'story' }, m ? m.story : (a || L).hook)), el('img', { src: 'art/' + (m ? missionPic(id) : L ? id + '.webp' : `act-${id}.webp`), alt: '' }));
+    const sides = forPupils ? pupilSides() : [teacherSide()]; sides[0].unshift(top_); sides.at(-1).push(el('p', { class: 'sheetfoot' }, 'SG Computing Thinkers, computing.sg/ctsg. Free to share and adapt for non-commercial use, with credit, under CC BY-NC-SA 4.0.'));
+    return el('div', { class: `sheet b${b} ${forPupils ? 'forpupils' + (b < 3 ? ' young' : '') : 'forteacher'}` }, sides.map(x => el('div', { class: 'side' }, ...x)));
+
+    function pupilSides() {
+      const draw = b < 4;
+      if (a) return [[...part('1. Play', p('Open ', site, ' with a partner. Take turns, and say what you think will happen before you tap.')),
+        ...part('2. Check your thinking'), el('ol', { class: 'asks' }, a.qs.map((q, i) => el('li', {}, p(q.q), q.opts ? el('div', { class: 'letters' }, optsOrder(id, q, i).map((k, j) => el('span', {}, el('b', {}, 'ABC'[j]), ' ', q.opts[k]))) : el('p', { class: 'answer' }, 'Answer: ', el('i')), p(draw ? 'Draw or write how you know.' : 'How do you know?'), draw ? room(b < 3 ? 24 : 22) : lines(b < 6 ? 3 : 4))))],
+      [...part('3. Try it together', p(CC[id][1]), draw ? room(108) : lines(11)), ...part('4. Remember', p(draw ? 'Draw or write one thing you learned.' : 'Write the big idea of this lesson in your own words.'), draw ? room(62) : lines(6))]];
+      if (L) return [[...part('1. Guess first', p('What do you think the answer is? Say why.'), lines(3)), ...part('2. Try it', p('Open ', site, '. What did you do, and what did you see?'), room(50)), ...part('3. Explain it', p('What did the computer do? Was your guess right?'), lines(4)), ...part('4. Use it', p(`Where else in ${L.subject} could this help?`), lines(2))]];
+      return [[...part('1. Plan it', p(draw ? 'Draw or write your steps in order before you open the page.' : 'Write your plan in plain words before you type.'), room(draw ? 96 : 52)), ...(m.start ? part('2. Build it', p('Open ', site, '. The program starts like this. Write the lines that you will add.'), el('pre', {}, m.start), lines(7)) : part('2. Build it', p('Open ', site, '. Press Run. Is it what you wanted? Write what you see.'), lines(4)))],
+      [...part('3. Test it', el('table', {}, el('tr', {}, ['What I tried', 'What I expected', 'What happened'].map(t => el('th', {}, t))), [1, 2, 3, 4].map(() => el('tr', {}, el('td'), el('td'), el('td'))))), ...part('4. Explain it', p('What did you change to make it work, and why?'), lines(7))]];
+    }
+    function teacherSide() {
+      const needs = a ? p('One device for each pair, open at ', site, `. A ${who} sheet and a pencil for each ${who}. There is no login.`) : L ? p('The class screen, or one device for each pair, open at ', site, '. There is no login.') : p(`One device for each ${who} or pair, open at `, site, '. The first run downloads about 6 MB, so open it once on each device before the lesson.');
+      if (a) { const t = a.teach; return [outcheck(t), cols(part('You need', needs), part(`Lesson plan (${a.time} minutes)`, el('ol', {}, t.lesson.map(x => el('li', {}, x)))), part('Without devices', p(t.unplugged)), part('Ask', el('ul', {}, t.ask.map(x => el('li', {}, x)))), part('Watch for', p(t.watch)), part('Computational thinking', p(el('b', {}, `${skill(id)[0]} (${skill(id)[1]}). `), CT[id][1])), part(`Try it together: ${E21[CC[id][0]][0]}`, p(CC[id][1]), p(el('b', {}, 'Look for: '), CC[id][2])), part('Maths in this', p(a.maths + '.'), syllabus(id))),
+        ...part('Questions and answers', el('ol', { class: 'answers' }, a.qs.map((q, i) => el('li', {}, q.q, ' ', el('b', {}, q.opts ? `${'ABC'[optsOrder(id, q, i).indexOf(q.a)]}. ${q.opts[q.a]}.` : `${q.num}.`), ' ', q.why)))), ...part('Remember', p(a.idea))]; }
+      if (L) return [cols(part('You need', needs), part('Start', p(`Read out the question at the top. Ask each ${who} to write a guess before anyone taps.`)), part(`In your ${L.subject} lesson`, p(L.teach)), ...(CT[id] ? [part('Computational thinking', p(el('b', {}, `${skill(id)[0]} (${skill(id)[1]}). `), CT[id][1]))] : [])), ...part('Answer: what the computer did', p(L.how))];
+      return [outcheck(CODING[b - 1]), p('The outcome and its check are for the four missions of this level together.'), cols(part('You need', needs), part('Teaching point', p(m.teach)), part('Computational thinking', p(el('b', {}, `${SKILLS[m.skill][0]} (${SKILLS[m.skill][1]}). `), SKILLS[m.skill][2])), part('Hints on the page', el('ol', {}, m.hints.map(x => el('li', {}, x)))), ...(m.answer ? [part('Answer in blocks', inWords(m.answer))] : []), part(m.answer ? 'The same in Python' : 'One way to do it', el('pre', {}, m.solution)))];
+    }
+  }
+  let paper = null, tabTitle = '';
+  const putAway = () => { if (!paper) return; paper.remove(); paper = null; delete document.body.dataset.print; document.title = tabTitle; };
+  for (const t of ['pointerdown', 'keydown', 'hashchange']) addEventListener(t, putAway, true);
+  async function printSheet(id, forPupils) {
+    putAway(); paper = sheet(id, forPupils); tabTitle = document.title; document.title = `${nameOf(id)} (${forPupils ? learner(levelIs(id)) + ' sheet' : 'for the teacher'})`; document.body.append(paper); document.body.dataset.print = '';
+    await Promise.race([Promise.all([...paper.querySelectorAll('img')].map(i => i.decode().catch(() => {}))), new Promise(go => setTimeout(go, 2500))]); if (!paper) return;
+    // A side that is a little too long for A4 is made a little smaller. One that is much too long runs on to the next page.
+    paper.classList.add('measure'); const sides = [...paper.children], high = 272 * 96 / 25.4; for (const side of sides) { for (const x of sides) x.hidden = x !== side; for (let z = 1; paper.offsetHeight > high && z > .82;) { z -= .02; side.style.zoom = z; } if (paper.offsetHeight > high) side.style.zoom = ''; }
+    for (const x of sides) x.hidden = false; paper.classList.remove('measure'); print();
+  }
+  const printRow = id => { const who = learner(levelIs(id)), t = `Print this ${MISSIONS[id] ? 'mission' : isLab(id) ? 'lab' : 'lesson'}`; return self === top ? el('div', { class: 'row printrow' }, btn(t, () => printSheet(id), 'btn alt', { 'aria-label': `${t}: ${nameOf(id)}` }), btn(`Print ${who} sheet`, () => printSheet(id, true), 'btn alt', { 'aria-label': `Print ${who} sheet: ${nameOf(id)}` })) : ''; };
+
   function activity(id) {
     const a = ACTIVITIES[id], r = ref(id), stage = el('div', { class: 'stage' });
     document.title = r.title;
@@ -202,7 +252,7 @@
         el('div', { class: 'side' }, el('div', { class: 'keep' }, el('h2', {}, 'Remember'), el('p', {}, a.idea), voice(id + '-idea')), el('div', { class: 'thinkbox' }, el('h2', {}, 'Your computational thinking'), el('p', {}, el('b', {}, `${skill(id)[0]}. `), CT[id][1]), voice(id + '-ct')), el('h2', {}, 'How this idea grows'), down ? el('p', {}, 'Before this: ', el('a', link(down), ref(down).title), ` (${ref(down).band.short})`) : '', el('p', {}, a.next, up ? [' ', el('a', link(up), ref(up).title), ` (${ref(up).band.short})`] : ''), ...nearby(id), syllabus(id)))),
       el('section', { class: `band play drillband b${r.b}` }, el('h2', {}, 'Keep practising'), el('p', {}, 'Fresh puzzles that never run out. Get three right in a row, then try a harder level.'), drill([id])),
       el('section', { class: `band cc ${CC[id][0]}` }, el('div', { class: 'ccrow' }, el('div', {}, el('h2', {}, 'Try it together'), el('p', { class: 'hook' }, CC[id][1]), voice(id + '-together')), el('p', { class: 'cctag' }, el('b', {}, E21[CC[id][0]][0]), E21[CC[id][0]][1]))),
-      el('section', { class: `band b${r.b}` }, el('details', { class: 'notes' }, el('summary', {}, 'Teacher notes and answers'), outcheck(a.teach), el('div', { class: 'plan' }, plan(id)), el('p', {}, el('a', forLevel(r.b), `All ${r.band.name} lessons for teachers`)))), onward(id));
+      el('section', { class: `band b${r.b}` }, el('details', { class: 'notes' }, el('summary', {}, 'Teacher notes and answers'), printRow(id), outcheck(a.teach), el('div', { class: 'plan' }, plan(id)), el('p', {}, el('a', forLevel(r.b), `All ${r.band.name} lessons for teachers`)))), onward(id));
     PLAY[id](stage, () => { if (!rec(id).play) { rec(id).play = true; save(); refresh(id); } });
   }
 
@@ -216,10 +266,10 @@
   // One lesson or one set of missions: a cover in the colour of the level, the outcome above its check, and the notes to open.
   const cover = (pics, small, title, ...lines) => el('div', { class: 'cover' }, pics, el('div', {}, el('small', {}, small), el('h3', {}, title), lines.map(x => el('p', {}, x))));
   const lesson = (id, small) => { const r = ref(id), near = d => { const n = `${r.idea.id}-${r.b + d}`; return ACTIVITIES[n] ? [el('a', link(n), ref(n).title), ` (${ref(n).band.short})`] : ''; }, down = near(-1), up = near(1);
-    return el('article', { class: 'lesson b' + r.b }, cover(picture(id), small, el('a', link(id), r.title), minutes(id), `Thinking skill: ${skill(id)[0].toLowerCase()}`), outcheck(ACTIVITIES[id].teach),
+    return el('article', { class: 'lesson b' + r.b }, cover(picture(id), small, el('a', link(id), r.title), minutes(id), `Thinking skill: ${skill(id)[0].toLowerCase()}`), outcheck(ACTIVITIES[id].teach), printRow(id),
       el('details', { class: 'notes' }, el('summary', {}, 'Lesson plan, questions and answers'), el('div', { class: 'plan' }, plan(id)), ...nearby(id), syllabus(id), el('p', {}, down ? ['Before this: ', ...down, up ? '. ' : '.'] : '', up ? ['After this: ', ...up, '.'] : ''))); };
   const missionsOf = (b, small) => el('article', { class: 'lesson b' + b }, cover(el('span', { class: 'four' }, codeAt(b).map(id => el('img', { src: 'art/' + missionPic(id), alt: '', loading: 'lazy' }))), small, 'Four missions', codeAt(b).flatMap((id, i) => [i ? ', ' : '', el('a', link(id), MISSIONS[id].title)])), outcheck(CODING[b - 1]),
-    el('details', { class: 'notes' }, el('summary', {}, 'Teaching points and answers'), el('div', { class: 'plan' }, codeAt(b).map(id => el('div', {}, el('h4', {}, el('a', link(id), MISSIONS[id].title)), el('p', {}, MISSIONS[id].story), missionNotes(id))))));
+    el('details', { class: 'notes' }, el('summary', {}, 'Teaching points and answers'), el('div', { class: 'plan' }, codeAt(b).map(id => el('div', {}, el('h4', {}, el('a', link(id), MISSIONS[id].title)), el('p', {}, MISSIONS[id].story), missionNotes(id), printRow(id))))));
   const labNotes = id => [el('p', {}, el('b', {}, 'In your lesson: '), LABS[id].teach), el('p', {}, el('b', {}, 'The computing: '), LABS[id].how), CT[id] ? el('p', {}, el('b', {}, 'The thinking skill: '), `${skill(id)[0]} (${skill(id)[1]}). Students read: “${CT[id][1]}”`) : ''];
 
   function teachers(b) {
@@ -255,7 +305,7 @@
       el('section', { class: 'band pickband' }, picker(b)),
       el('section', { class: 'band' }, el('h2', {}, 'Six lessons'), el('p', {}, `The outcome says what a ${who} can do after the lesson. The check is a short task on a case the ${who} has not met before. A ${who} who can do it alone and explain it is ready to move on.`), el('div', { class: 'lessons' }, mine.map(id => lesson(id, ref(id).idea.name))),
         el('h2', {}, 'Coding'), el('p', {}, b < 3 ? 'Pupils build with blocks and see the Python beside them.' : b === 3 ? 'Pupils build with blocks, and can switch to Python when they are ready.' : 'Students type Python 3, the real language. Nothing needs installing.', ' The first run downloads about 6 MB, so open one mission on each device before the lesson.'), el('div', { class: 'lessons' }, missionsOf(b, KIND(b)))),
-      el('section', { class: 'band tinted' }, el('h2', {}, 'Labs for other subjects'), el('p', {}, 'Each lab takes about ten minutes. Use it as a starter, then go back to your lesson.'), el('div', { class: 'levels' }, labs.map(id => el('article', { class: `lablet b${b}` }, el('a', { class: 'lablink', ...link(id) }, picture(id), el('small', {}, LABS[id].subject), el('b', {}, LABS[id].title)), el('p', {}, el('b', {}, 'In your lesson: '), LABS[id].teach), el('details', { class: 'notes' }, el('summary', {}, 'The computing in it'), labNotes(id).slice(1))))),
+      el('section', { class: 'band tinted' }, el('h2', {}, 'Labs for other subjects'), el('p', {}, 'Each lab takes about ten minutes. Use it as a starter, then go back to your lesson.'), el('div', { class: 'levels' }, labs.map(id => el('article', { class: `lablet b${b}` }, el('a', { class: 'lablink', ...link(id) }, picture(id), el('small', {}, LABS[id].subject), el('b', {}, LABS[id].title)), el('p', {}, el('b', {}, 'In your lesson: '), LABS[id].teach), el('details', { class: 'notes' }, el('summary', {}, 'The computing in it'), labNotes(id).slice(1)), printRow(id)))),
         el('h2', {}, 'More for this level'), el('p', {}, el('a', { href: '#mix-' + b }, 'Mixed practice'), ` gives fresh puzzles from all six big ideas. `, el('a', toLevel(b), `The ${who}s’ page`), ' shows the path that they follow. ', el('a', { href: '#teachers-all' }, 'The guide for all levels'), ' shows how each big idea grows from Primary 1 to JC 2.')));
   }
 

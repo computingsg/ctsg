@@ -160,9 +160,10 @@ PLAY['steps-4'] = (box, done) => {
     ['set times to 2, 9, 11, 23', 'times = [2, 9, 11, 23]'], ['set longest to 0', 'longest = 0'], ['for each bus after the first', 'for i in range(1, len(times)):'],
     ['set gap to this bus − bus before', '    gap = times[i] - times[i-1]'], ['if gap > longest', '    if gap > longest:'], ['set longest to gap', '        longest = gap'], ['say longest', 'print(longest)'],
   ];
-  const trace = [[0, {}], [1, { longest: 0 }]]; let best = 0;
-  for (let i = 1; i < T.length; i++) { const gap = T[i] - T[i - 1]; trace.push([2, { i, longest: best }], [3, { i, gap, longest: best }], [4, { i, gap, longest: best }]); if (gap > best) { best = gap; trace.push([5, { i, gap, longest: best }]); } }
-  trace.push([6, { longest: best }]);
+  // Each entry is a line and the values after it has run. “gap” keeps its value from the round before until it is worked out again.
+  const trace = [[0, {}], [1, { longest: 0 }]]; let best = 0, was;
+  for (let i = 1; i < T.length; i++) { const gap = T[i] - T[i - 1]; trace.push([2, { i, gap: was, longest: best }], [3, { i, gap, longest: best }], [4, { i, gap, longest: best }]); if (gap > best) { best = gap; trace.push([5, { i, gap, longest: best }]); } was = gap; }
+  trace.push([6, { i: T.length - 1, gap: was, longest: best }]);
   let at = -1, traced = false, placed = false, guess = null;
   const list = el('ol', { class: 'code' }, code.map(([b, p]) => el('li', {}, el('span', { class: 'block', style: `--in:${p.match(/^ */)[0].length / 4}` }, b), el('code', {}, p))));
   const vars = el('div', { class: 'vars' }), out = say(), tl = line();
@@ -170,7 +171,7 @@ PLAY['steps-4'] = (box, done) => {
     [...list.children].forEach((l, k) => l.classList.toggle('now', at >= 0 && trace[at][0] === k));
     const v = at >= 0 ? trace[at][1] : {};
     vars.replaceChildren(...['i', 'gap', 'longest'].map(n => el('div', {}, el('span', {}, n), el('b', {}, v[n] ?? '–'))));
-    tl.querySelectorAll('.bus').forEach(b => b.classList.toggle('now', v.i != null && (+b.dataset.i === v.i || +b.dataset.i === v.i - 1)));
+    tl.querySelectorAll('.bus').forEach(b => b.classList.toggle('now', at >= 0 && trace[at][0] > 1 && trace[at][0] < 6 && (+b.dataset.i === v.i || +b.dataset.i === v.i - 1)));
   };
   const input = el('input', { id: 's4guess', inputmode: 'numeric', autocomplete: 'off', size: 4 });
   const step = btn('Next line', () => {
@@ -186,7 +187,7 @@ PLAY['steps-4'] = (box, done) => {
   const longest = x => { const a = [...T, x].sort((p, q) => p - q); return Math.max(...a.slice(1).map((t, i) => t - a[i])); };
   const move = () => { mark.style.left = W(+sl.value); mark.textContent = sl.value; lab.textContent = `Extra bus at minute ${sl.value}. Longest gap: ${longest(+sl.value)} minutes.`; };
   sl.addEventListener('input', move);
-  box.append(el('h3', {}, 'Follow the program'), tl, el('div', { class: 'row' }, el('label', { for: 's4guess' }, 'Predict: what will it print?'), input), el('div', { class: 'scroll' }, list), vars, el('div', { class: 'row' }, step, reset), out,
+  box.append(el('h3', {}, 'Follow the program'), tl, el('div', { class: 'row' }, el('label', { for: 's4guess' }, 'Predict: what will it print?'), input), el('div', { class: 'scroll' }, list), vars, el('p', { class: 'quiet' }, 'The boxes show the values after the marked line has run.'), el('div', { class: 'row' }, step, reset), out,
     el('h3', {}, 'Add one bus'), el('p', {}, 'Place one extra bus so that the longest gap is as short as possible.'), line(mark), sl, lab,
     el('div', { class: 'row' }, btn('Check', () => { const b = Math.min(...[...Array(22)].map((_, k) => longest(k + 1))), v = longest(+sl.value); if (v === b) { placed = true; tell(out2, `Yes. Nothing beats ${b} minutes, because the gap from 2 to 9 is still there.` + (traced ? '' : ' Now finish stepping through the program above.'), 'good'); if (traced) done(); } else tell(out2, 'It can be shorter. Which gap is the longest right now?', 'try'); })), out2);
   sl.setAttribute('aria-label', 'Minute for the extra bus'); show(); move();

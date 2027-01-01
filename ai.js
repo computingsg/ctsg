@@ -98,41 +98,71 @@ function draftStory(hero, place, trouble) {
 }
 const BUGS = { mix: 'The story does not fit together', fact: 'A fact is wrong', unfair: 'It is unfair to someone', private: 'It shares private details' };
 const BUGWHY = { mix: 'The place changes for no reason. AI can lose track of its own story.', fact: 'It sounds sure, but it is not true. Check facts in a book or on a site you trust.', unfair: 'AI can repeat unfair ideas from the text it learned from. You can change them.', private: 'Never put phone numbers, addresses or full names into an AI tool or a story.' };
+// Three true sentences for each story. One of them shows what is wrong with the draft.
+const FACTCARD = { otter: [['Otters live in family groups.', 0], ['Otters are mammals, and all mammals breathe air.', 1], ['Otters eat mostly fish.', 0]], litter: [['A plastic bag can last for many years.', 1], ['Rain can wash litter into a drain.', 0], ['Wind can carry a plastic bag a long way.', 0]], robot: [['Robots follow programs that people write.', 0], ['Some robots clean floors.', 0], ['A robot can make a mistake when its program or a sensor is wrong.', 1]] };
+const letters = t => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+// Looks at one edited page. It can tell that the wrong sentence has gone. It cannot tell whether the new words are true, and it never says that they are.
+function editCheck(P, text) {
+  const v = text.trim(), wrong = P.draft.split(/(?<=[.!?:]) /).slice(-1)[0];
+  if (v.length < 20) return 'Write at least one full sentence.';
+  if (letters(v) === letters(P.draft)) return v === P.draft ? 'Nothing has changed yet. Change or remove the sentence with the mistake.' : 'Only the capital letters, spaces or punctuation changed. The words still make the same mistake.';
+  return letters(v).includes(letters(wrong)) ? 'The sentence with the mistake is still there. Change it or remove it.' : '';
+}
+// Who did what, from what happened while this book was made.
+function creditLine(own, pictures) {
+  const draft = 'Draft by a practice helper that stands in for an AI. ', pics = pictures ? ' I arranged the pictures.' : ' The pictures are the ones that came with the draft.';
+  if (own === 4) return draft + (pictures ? 'Checked, rewritten and arranged by me.' : 'Checked and rewritten by me.' + pics);
+  return draft + (own ? `Checked by me. I fixed ${own} of the 4 mistakes myself and used sample words for the rest.` : 'Checked by me, and fixed with sample words from the page.') + pics;
+}
 if (typeof PLAY !== 'undefined') PLAY['learning-3'] = (box, done) => {
-  let step = 0, page = 0, book = null; const pick = { hero: 'aisyah', place: 'garden', trouble: 'otter' };
+  // The book is kept in this tab only. A reload brings it back, and closing the tab clears it for the next pupil.
+  const SPOT = 'sg-ct-storybook', fresh = () => ({ step: 0, page: 0, pick: { hero: 'aisyah', place: 'garden', trouble: 'otter' }, made: null, book: null }); let S = fresh(), welcome = false;
+  try { const old = JSON.parse(sessionStorage.getItem(SPOT)); if (old && old.made && old.book.length === 4) { S = old; welcome = true; } } catch { /* nothing kept, or storage is off */ }
+  const keep = () => { try { S.book ? sessionStorage.setItem(SPOT, JSON.stringify(S)) : sessionStorage.removeItem(SPOT); } catch { /* same */ } };
   const bar = el('ol', { class: 'steps' }), pane = el('div'), names = ['Plan', 'Check the draft', 'Pictures', 'Say who did what', 'Read'];
-  const go = n => { step = n; page = 0; draw(); };
-  const choose = (label, key, list) => el('fieldset', { class: 'choose' }, el('legend', {}, label), el('div', { class: 'pad' }, list.map(([v, t]) => btn(t, () => { pick[key] = v; draw(); }, 'tab', { 'aria-pressed': String(pick[key] === v) }))));
+  const go = (step, page = 0) => { S.step = step; S.page = page; draw(); };
+  const goBack = () => (S.step === 4 ? go(3) : S.step === 3 ? go(2, 3) : S.page ? go(S.step, S.page - 1) : S.step === 2 ? go(1, 3) : go(0));
+  const choose = (label, key, list) => el('fieldset', { class: 'choose' }, el('legend', {}, label), el('div', { class: 'pad' }, list.map(([v, t]) => btn(t, () => { S.pick[key] = v; draw(); }, 'tab', { 'aria-pressed': String(S.pick[key] === v) }))));
   const art = p => el('div', { class: 'pagepic bg-' + p.bg, role: 'img', 'aria-label': `Picture: ${p.who.map(w => (CAST.find(c => c[0] === w) || [, 'the robot'])[1]).join(' and ') || 'nobody'} at ${PLACES.find(x => x[0] === p.bg)[1]}` }, p.who.map(w => el('img', { src: `art/${w}-p.webp`, alt: '' })));
+  const own = () => S.book.filter(p => p.own).length, pictures = () => S.book.some(p => p.bg !== S.made.place || p.who.join() !== S.made.hero);
   const draw = () => {
-    bar.replaceChildren(...names.map((n, k) => el('li', { class: k === step ? 'on' : k < step ? 'was' : '' }, n))); pane.replaceChildren();
-    const out = say(), P = book && book[page];
+    keep(); bar.replaceChildren(...names.map((n, k) => el('li', { class: k === S.step ? 'on' : k < S.step ? 'was' : '' }, n))); pane.replaceChildren();
+    const out = say(), { step, page, pick, book } = S, P = book && book[page];
+    if (welcome && step) pane.append(el('p', { class: 'say', 'data-kind': 'good' }, 'Your book is still here. If it is not yours, start a new one.')); welcome = false;
     if (step === 0) pane.append(choose('Who is the hero?', 'hero', CAST), choose('Where does it happen?', 'place', PLACES.map(p => [p[0], p[1]])), choose('What goes wrong?', 'trouble', TROUBLE),
       el('p', { class: 'prompt' }, el('b', {}, 'Your request: '), `Write a four-page story for young children. The hero is ${CAST.find(c => c[0] === pick.hero)[1]}. It happens ${PLACES.find(p => p[0] === pick.place)[2]} ${PLACES.find(p => p[0] === pick.place)[1]}. The problem: ${TROUBLE.find(t => t[0] === pick.trouble)[1]}.`),
       el('p', { class: 'quiet' }, 'The helper on this page is for practice. It mixes sentences we wrote and makes mistakes on purpose. Real AI tools make the same kinds of mistake by accident.'),
-      el('div', { class: 'row' }, btn('Get a first draft', () => { book = draftStory(pick.hero, pick.place, pick.trouble).map(d => ({ ...d, text: d.draft, found: false, fixed: false, edited: false, bg: pick.place, who: [pick.hero] })); go(1); })));
+      book ? el('p', {}, 'You already have a book. A new draft takes its place.') : '',
+      el('div', { class: 'row' }, book ? btn('Carry on with my book', () => go(1)) : '', btn(book ? 'Get a new draft' : 'Get a first draft', () => { S.made = { ...pick }; S.book = draftStory(pick.hero, pick.place, pick.trouble).map(d => ({ ...d, text: d.draft, found: false, fixed: false, own: false, bg: pick.place, who: [pick.hero] })); go(1); }, book ? 'btn alt' : 'btn')));
     if (step === 1) {
-      const ta = el('textarea', { id: 'l3text', rows: 4, maxlength: 280 }); ta.value = P.text;
+      const ta = el('textarea', { id: 'l3text', rows: 4, maxlength: 280, oninput: () => { P.typing = ta.value; keep(); } }); ta.value = P.typing ?? P.text;
       const opts = el('div', { class: 'opts two' }, Object.entries(BUGS).map(([k, t]) => btn(t, () => { if (k !== P.bug) return tell(out, 'Read the page again. Which sentence bothers you?', 'try'); P.found = true; draw(); }, 'opt')));
       pane.append(el('p', { class: 'big' }, `Page ${page + 1} of 4`));
       if (!P.found) pane.append(el('p', { class: 'bubble plain' }, P.text), el('p', { class: 'ask' }, 'You are the editor. What is wrong on this page?'), opts, out);
-      else pane.append(el('p', { class: 'say', 'data-kind': 'good' }, BUGWHY[P.bug]), el('label', { for: 'l3text', class: 'ask' }, 'Now fix the page in your own words'), ta, el('div', { class: 'row' }, btn('Save this page', () => {
-        const v = ta.value.trim(); if (v.length < 20) return tell(out, 'Write at least one full sentence.', 'try');
-        const bad = P.draft.split(/(?<=[.!?:]) /).slice(-1)[0]; if (v === P.draft || v.includes(bad)) return tell(out, 'The mistake is still there. Change or remove that sentence.', 'try');
-        P.text = v; P.fixed = true; P.edited = v !== P.clean; if (page < 3) { page++; draw(); } else go(2);
-      }), btn('Show me one way', () => { ta.value = P.clean; tell(out, 'This is one way. Change it so that it sounds like you.'); }, 'btn alt')), out);
+      else {
+        pane.append(el('p', { class: 'say', 'data-kind': 'good' }, BUGWHY[P.bug]));
+        if (P.bug === 'fact') pane.append(el('div', { class: 'factcard' }, el('b', {}, 'Fact card'), P.proof ? '' : el('p', {}, 'The draft says: ', el('q', {}, P.draft.split(/(?<=[.!?:]) /).slice(-1)[0]), ' These three sentences are all true. Tap the one that shows the mistake.'), FACTCARD[S.made.trouble].map(([t, yes]) => (P.proof ? el('p', { class: yes ? 'proof' : '' }, t) : btn(t, () => { if (!yes) return tell(out, 'That is true, but it does not show what is wrong in the draft. Which sentence does?', 'try'); P.proof = true; draw(); }, 'opt')))));
+        if (P.bug === 'fact' && !P.proof) pane.append(out);
+        else pane.append(el('label', { for: 'l3text', class: 'ask' }, P.bug === 'fact' ? 'Now fix the page in your own words, so that it agrees with the card' : 'Now fix the page in your own words'), ta, el('p', { class: 'quiet' }, 'This page can see that you changed the words. It cannot tell if your new words are right, so read them to a partner.'), el('div', { class: 'row' }, btn('Keep my edit', () => {
+          const no = editCheck(P, ta.value); if (no) return tell(out, no, 'try');
+          P.text = ta.value.trim(); delete P.typing; P.fixed = true; P.own = !(P.shown && letters(P.text) === letters(P.clean)); if (page < 3) go(1, page + 1); else go(2);
+        }), btn('Show me one way', () => { ta.value = P.typing = P.clean; P.shown = true; keep(); tell(out, 'This is one way. Change it so that it sounds like you.'); }, 'btn alt')), out);
+      }
     }
     if (step === 2) {
-      const view = el('div'); const redraw = () => view.replaceChildren(art(P));
+      const view = el('div'); const redraw = () => { view.replaceChildren(art(P)); keep(); };
       const bg = el('div', { class: 'pad' }, PLACES.map(([v, t]) => btn(t, e => { P.bg = v; [...bg.children].forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); redraw(); }, 'tab', { 'aria-pressed': String(P.bg === v) })));
       const who = el('div', { class: 'pad' }, [...CAST, ['robot', 'Robot']].map(([v, t]) => btn(t, e => { const has = P.who.includes(v); if (!has && P.who.length > 2) return tell(out, 'Three is enough for one page.', 'try'); P.who = has ? P.who.filter(x => x !== v) : [...P.who, v]; e.currentTarget.setAttribute('aria-pressed', String(!has)); redraw(); }, 'tab', { 'aria-pressed': String(P.who.includes(v)) })));
-      redraw(); pane.append(el('p', { class: 'big' }, `Page ${page + 1} of 4`), el('p', {}, P.text), view, bg, who, el('div', { class: 'row' }, btn(page < 3 ? 'Next page' : 'Pictures are done', () => { if (page < 3) { page++; draw(); } else go(3); })), out);
+      redraw(); pane.append(el('p', { class: 'big' }, `Page ${page + 1} of 4`), el('p', {}, P.text), view, bg, who, el('div', { class: 'row' }, btn(page < 3 ? 'Next page' : 'Pictures are done', () => { if (page < 3) go(2, page + 1); else go(3); })), out);
     }
     if (step === 3) {
-      const say3 = [['The first draft came from an AI helper.', 1], ['I found and fixed the mistakes.', 1], ['I wrote every word by myself.', 0], ['The pictures were drawn for me. I chose and placed them.', 1]], on = say3.map(() => false);
-      pane.append(el('p', {}, 'Readers should know who made what. Tick every sentence that is true.'), el('div', { class: 'ticks' }, say3.map(([t], k) => el('label', {}, el('input', { type: 'checkbox', onchange: e => { on[k] = e.target.checked; } }), t))), el('div', { class: 'row' }, btn('Finish my book', () => { if (say3.every(([, v], k) => !!v === on[k])) { go(4); done(); } else tell(out, on[2] ? 'Did you write the first draft yourself?' : 'There is another true sentence to tick.', 'try'); })), out);
+      // What is true depends on what this pupil did, so each sentence is checked against the book, and the reply says which one to look at.
+      const sample = book.map((p, k) => (p.own ? 0 : k + 1)).filter(Boolean), moved = pictures(), pages = n => (n.length > 1 ? 'pages ' + n.slice(0, -1).join(', ') + ' and ' + n.at(-1) : 'page ' + n[0]);
+      const lines = [['The first draft came from a practice helper that stands in for an AI.', true, 'Who wrote the first draft? Tick that sentence too.'], ['I fixed every mistake myself.', !sample.length, sample.length ? `Look at ${pages(sample)} again. You kept the sample words there.` : 'You fixed all four pages without the sample words. Say so.'], ['I wrote every word by myself.', false, 'Did you write the first draft yourself?'], ['The pictures were drawn for me.', true, 'Did you draw the people and the places? Tick the sentence that says who did not.'], ['I changed the picture on at least one page.', moved, moved ? 'You changed a picture. Say so.' : 'The pictures are still the ones that came with the draft.']], on = lines.map(() => false);
+      pane.append(el('p', {}, 'Readers should know who made what. Tick every sentence that is true.'), el('div', { class: 'ticks' }, lines.map(([t], k) => el('label', {}, el('input', { type: 'checkbox', onchange: e => { on[k] = e.target.checked; } }), t))), el('div', { class: 'row' }, btn('Finish my book', () => { const miss = lines.find(([, v], k) => v !== on[k]); if (miss) return tell(out, miss[2], 'try'); go(4); done(); })), out);
     }
-    if (step === 4) pane.append(el('div', { class: 'book' }, book.map((p, k) => el('figure', {}, art(p), el('figcaption', {}, el('b', {}, k + 1), ' ', p.text)))), el('p', { class: 'credit' }, 'Draft by a practice helper that stands in for an AI. Checked, rewritten and arranged by me.'), el('div', { class: 'row' }, btn('Make another book', () => { book = null; go(0); }), self === top ? btn('Print my book', () => print(), 'btn alt') : ''));
+    if (step === 4) pane.append(el('div', { class: 'book' }, book.map((p, k) => el('figure', {}, art(p), el('figcaption', {}, el('b', {}, k + 1), ' ', p.text)))), el('p', { class: 'credit' }, creditLine(own(), pictures())), self === top ? el('div', { class: 'row' }, btn('Print my book', () => print())) : '');
+    if (step) { const anew = btn(step === 4 ? 'Make another book' : 'Start a new book', () => { if (!anew.dataset.sure) { anew.dataset.sure = 1; anew.textContent = 'This clears your book. Tap again'; setTimeout(() => { delete anew.dataset.sure; anew.textContent = step === 4 ? 'Make another book' : 'Start a new book'; }, 4000); return; } S = fresh(); draw(); }, 'btn alt'); pane.append(el('div', { class: 'row foot' }, btn('◀ Back', goBack, 'btn alt'), anew, el('span', { class: 'quiet' }, 'Your book is kept in this tab until you close it.'))); }
   };
   box.append(bar, pane); draw();
 };
@@ -142,29 +172,59 @@ if (typeof PLAY !== 'undefined') PLAY['learning-3'] = (box, done) => {
 const BIN = [['clean drink can', 1, 1, 1], ['dry newspaper', 3, 1, 1], ['rinsed milk bottle', 2, 3, 1], ['empty jar', 6, 1, 1], ['washed glass bottle', 7, 2, 1], ['cardboard box', 2, 0.5, 1],
   ['half-full bubble tea', 7, 9, 0], ['oily pizza box', 3, 6, 0], ['used tissue', 1, 7, 0], ['can with soup left', 5, 8, 0], ['jar with sauce', 7, 6, 0], ['wet noodle box', 3, 8, 0]]
   .map(([n, x, y, ok]) => ({ n, x, y, ok }));
-const BINTEST = [['flattened box', 2.5, 1.5, 1], ['heavy glass jar, clean', 7.5, 1, 1], ['rinsed yoghurt tub', 1.5, 3.5, 1], ['clean food tin', 4.5, 2, 1], ['greasy paper bag', 1.5, 6, 0], ['cup with ice', 5, 9, 0], ['bottle with juice', 8, 7.5, 0], ['sauce packet', 2, 8, 0]].map(([n, x, y, ok]) => ({ n, x, y, ok }));
-function knn(p, data, k) { const near = [...data].sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, k), yes = near.filter(d => d.ok).length; return { ok: yes * 2 > near.length ? 1 : 0, sure: Math.max(yes, near.length - yes) / near.length, near }; }
+// Eight items to practise on. Their places are set so that a clean and a dirty example are never equally far from one of them.
+const BINTEST = [['flattened box', 2.4, 1.5, 1], ['heavy glass jar, clean', 7.5, 1, 1], ['rinsed yoghurt tub', 1.5, 3.4, 1], ['clean food tin', 4.5, 2, 1], ['greasy paper bag', 1.5, 6, 0], ['cup with ice', 5, 9, 0], ['bottle with juice', 8, 7.5, 0], ['sauce packet', 2, 8, 0]].map(([n, x, y, ok]) => ({ n, x, y, ok }));
+// Four items kept back for the last test. The plate is light and dry, so the two numbers cannot show that it is dirty.
+const BINLAST = [['used envelope', 0.5, 0.4, 1], ['rinsed jam jar, still wet', 6.5, 4.2, 1], ['paper plate with dried sauce', 2.2, 1.6, 0], ['cup with coffee left', 4.2, 8.6, 0]].map(([n, x, y, ok]) => ({ n, x, y, ok }));
+const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function knn(p, data, k) { const near = [...data].sort((a, b) => apart(a, p) - apart(b, p)).slice(0, k), yes = near.filter(d => d.ok).length; return { ok: yes * 2 > near.length ? 1 : 0, sure: Math.max(yes, near.length - yes) / near.length, near }; }
+// Who voted on one item, and how. Every sentence has to be true of the helper as it is now.
+function votes(p, data, k) {
+  const g = knn(p, data, k), word = ok => (ok ? 'clean' : 'dirty'), far = e => apart(e, p).toFixed(1), one = g.near[0], yes = g.near.filter(e => e.ok).length, big = Math.max(yes, k - yes);
+  const how = k === 1 ? `The nearest example is “${one.n}”, which is ${word(one.ok)} and ${far(one)} away, so it says ${word(g.ok)}.` : `The nearest three are ${g.near.map((e, i) => `${i === 2 ? 'and ' : ''}“${e.n}” (${word(e.ok)}, ${far(e)} away)`).join(', ')}. ${big === 3 ? 'All three agree' : 'That is two votes against one'}, so it says ${word(g.ok)}.`;
+  const next = g.ok === p.ok ? '' : k === 3 && one.ok === p.ok ? ` The nearest one is right, but the other two outvote it. What would happen if you ask only 1 example?` : ` A ${word(p.ok)} example that is closer to it would help. Which one could you add?`;
+  return { ...g, text: `The “${p.n}” is ${word(p.ok)}. ${how}`, next };
+}
 if (typeof PLAY !== 'undefined') PLAY['learning-4'] = (box, done) => {
-  const chosen = new Set([0, 2, 5, 10]), out = say(), svgBox = el('div', { class: 'plot' }), list = el('div', { class: 'feed' }), res = el('div'); let k = 1, tested = false, hit = false, person = false;
-  const X = v => 46 + v * 43, Y = v => 316 - v * 29, dot = (p, cls, r) => p.ok ? `<circle class="${cls} ok" cx="${X(p.x)}" cy="${Y(p.y)}" r="${r}"/>` : `<rect class="${cls} no" x="${X(p.x) - r}" y="${Y(p.y) - r}" width="${2 * r}" height="${2 * r}" rx="2"/>`;
-  const train = () => [...chosen].map(i => BIN[i]);
+  const chosen = new Set([0, 2, 5, 10]), svgBox = el('div', { class: 'plot square' }), list = el('div', { class: 'feed' }), res = el('div'), out = say(), exam = el('div'), out2 = say(), word = ok => (ok ? '● clean' : '■ dirty');
+  const goals = ['Get all 8 practice items right.', 'Lock the helper, then test it on 4 items that it has not seen.', 'Say what should happen when the helper is unsure.'].map(t => el('li', {}, t));
+  let k = 1, tested = false, hit = false, locked = false, shown = false, times = 0, person = false, look = null, guess = [];
+  const train = () => [...chosen].sort((a, b) => a - b).map(i => BIN[i]);
+  // One unit is 34 pixels both ways, so that the nearest example on the chart is the nearest one in the sum.
+  const X = v => 44 + v * 34, Y = v => 354 - v * 34, shape = (p, cls, r) => (p.ok ? `<circle class="${cls} ok" cx="${X(p.x)}" cy="${Y(p.y)}" r="${r}"/>` : `<rect class="${cls} no" x="${X(p.x) - r}" y="${Y(p.y) - r}" width="${2 * r}" height="${2 * r}" rx="2"/>`);
+  const letter = (p, i) => (shown ? shape(p, 'pt', 12) : `<circle class="pt new" cx="${X(p.x)}" cy="${Y(p.y)}" r="12"/>`) + `<text class="${shown ? 'on' : ''}" x="${X(p.x)}" y="${Y(p.y) + 5.5}" text-anchor="middle">${'ABCD'[i]}</text>`;
   const draw = () => {
-    const D = train(), cells = [];
-    if (D.length >= k) for (let gx = 0; gx < 20; gx++) for (let gy = 0; gy < 20; gy++) { const c = { x: gx / 2 + .25, y: gy / 2 + .25 }; cells.push(`<rect class="${knn(c, D, k).ok ? 'zoneok' : 'zoneno'}" x="${X(gx / 2)}" y="${Y(gy / 2 + .5)}" width="21.6" height="14.6"/>`); }
-    svgBox.innerHTML = `<svg viewBox="0 0 490 360" role="img" aria-label="Chart of examples. Weight runs across and dampness runs up. Circles are clean, squares are dirty.">${cells.join('')}<path class="axis" d="M46 26V316H476"/><text x="260" y="348" text-anchor="middle">Weight for its size</text><text x="16" y="170" transform="rotate(-90 16 170)" text-anchor="middle">Dampness</text>${D.map(p => dot(p, 'pt', 8)).join('')}${tested ? BINTEST.map(p => { const g = knn(p, D, k); return dot(p, 'pt test' + (g.ok === p.ok ? '' : ' miss'), 6); }).join('') : ''}</svg>`;
-    list.replaceChildren(...BIN.map((b, i) => btn(`${b.ok ? '●' : '■'} ${b.n}`, () => { chosen.has(i) ? chosen.delete(i) : chosen.size < 8 ? chosen.add(i) : tell(out, 'You can afford to label only 8 items. Take one out first.', 'try'); tested = false; res.replaceChildren(); draw(); }, 'tab', { 'aria-pressed': String(chosen.has(i)) })));
+    const D = train(), cells = [], lines = [0, 2, 4, 6, 8, 10];
+    if (D.length >= k && (!locked || shown)) for (let gx = 0; gx < 20; gx++) for (let gy = 0; gy < 20; gy++) cells.push(`<rect class="${knn({ x: gx / 2 + .25, y: gy / 2 + .25 }, D, k).ok ? 'zoneok' : 'zoneno'}" x="${X(gx / 2)}" y="${Y(gy / 2 + .5)}" width="17.4" height="17.4"/>`);
+    svgBox.innerHTML = `<svg viewBox="0 0 400 400" role="img" aria-label="Chart of the examples. Weight runs across and dampness runs up, both from 0 to 10. ${D.map(p => `${p.n}: weight ${p.x}, dampness ${p.y}, ${p.ok ? 'clean' : 'dirty'}`).join('. ')}.">${cells.join('')}${lines.map(v => `<path class="gridline" d="M${X(v)} ${Y(10)}V${Y(0)}M${X(0)} ${Y(v)}H${X(10)}"/><text class="tick" x="${X(v)}" y="371" text-anchor="middle">${v}</text>${v ? `<text class="tick" x="37" y="${Y(v) + 5}" text-anchor="end">${v}</text>` : ''}`).join('')}<path class="axis" d="M44 14V354H384"/><text x="214" y="392" text-anchor="middle">Weight for its size</text><text x="13" y="184" transform="rotate(-90 13 184)" text-anchor="middle">Dampness</text>${look ? knn(look, D, k).near.map(e => `<path class="vote" d="M${X(look.x)} ${Y(look.y)}L${X(e.x)} ${Y(e.y)}"/>`).join('') : ''}${D.map(p => shape(p, 'pt', 8)).join('')}${tested && !locked ? BINTEST.map(p => shape(p, 'pt test' + (knn(p, D, k).ok === p.ok ? '' : ' miss'), 6)).join('') : ''}${locked ? BINLAST.map(letter).join('') : ''}${look ? `<circle class="ring" cx="${X(look.x)}" cy="${Y(look.y)}" r="16"/>` : ''}</svg>`;
+    list.replaceChildren(...BIN.map((b, i) => btn(`${b.ok ? '●' : '■'} ${b.n}`, () => { if (!chosen.has(i) && chosen.size === 8) return tell(out, 'You can afford to label only 8 items. Take one out first.', 'try'); chosen.has(i) ? chosen.delete(i) : chosen.add(i); change(); }, 'tab', { 'aria-pressed': String(chosen.has(i)), disabled: locked })));
+    kpick.disabled = test.disabled = locked; goals.forEach((g, i) => g.classList.toggle('ok', [hit, shown, person][i]));
   };
-  const kpick = el('select', { id: 'l4k', onchange: e => { k = +e.target.value; tested = false; res.replaceChildren(); draw(); } }, [1, 3].map(v => el('option', { value: v }, v)));
-  const test = btn('Test on 8 new items', () => {
+  // A different helper: what was shown about the one before is no longer true, so it goes.
+  const change = () => { tested = hit = shown = false; look = null; res.replaceChildren(); exam.replaceChildren(); tell(out, ''); draw(); };
+  const kpick = el('select', { id: 'l4k', onchange: e => { k = +e.target.value; change(); } }, [1, 3].map(v => el('option', { value: v }, v)));
+  const figures = rows => el('div', { class: 'vars' }, rows.map(([a, b]) => el('div', {}, el('span', {}, a), el('b', {}, b)))), sums = R => { const good = R.filter(r => r.g.ok === r.p.ok).length, dirtyIn = R.filter(r => r.g.ok && !r.p.ok).length; return [good, dirtyIn, R.length - good - dirtyIn]; };
+  const test = btn('Test on 8 practice items', () => {
     const D = train(); if (D.length < 4 || new Set(D.map(d => d.ok)).size < 2) return tell(out, 'Choose at least four items, with some clean and some dirty.', 'try');
-    tested = true; draw(); const R = BINTEST.map(p => ({ p, g: knn(p, D, k) })), good = R.filter(r => r.g.ok === r.p.ok).length, dirtyIn = R.filter(r => r.g.ok && !r.p.ok).length;
-    res.replaceChildren(el('div', { class: 'vars' }, ...[['Correct', `${good} of 8`], ['Dirty items let in', dirtyIn], ['Clean items thrown away', 8 - good - dirtyIn]].map(([a, b]) => el('div', {}, el('span', {}, a), el('b', {}, b)))));
-    if (good === 8) { hit = true; tell(out, 'All eight are right. Your examples cover light, heavy, damp and dry items.' + (person ? '' : ' Now answer the question below.'), 'good'); if (person) done(); }
-    else { const m = R.find(r => r.g.ok !== r.p.ok); tell(out, `It got “${m.p.n}” wrong because the nearest example was “${m.g.near[0].n}”. What kind of item is missing?`, 'try'); }
+    tested = true; const R = BINTEST.map(p => ({ p, g: votes(p, D, k) })), [good, dirtyIn, cleanOut] = sums(R), why = el('p', { role: 'status' }), row = el('div', { class: 'feed' });
+    const see = r => { look = r.p; why.textContent = r.g.text + r.g.next; row.replaceChildren(...R.map(q => btn(`${q.g.ok === q.p.ok ? '✓' : '✗'} ${q.p.n}`, () => see(q), 'tab', { 'aria-pressed': String(q === r) }))); draw(); };
+    hit = good === 8; res.replaceChildren(figures([['Correct', `${good} of 8`], ['Dirty items let in', dirtyIn], ['Clean items thrown away', cleanOut]]), el('p', {}, 'Tap an item to see which examples voted.'), row, why, hit ? btn('Lock the helper and start the last test', lock) : ''); see(R.find(r => r.g.ok !== r.p.ok) || R[0]);
+    hit ? tell(out, 'All eight practice items are right. But you can see these eight, and change the helper to fit them, so the score may be too kind. Lock the helper and try four items that it has not seen.', 'good') : tell(out, `${8 - good} of the 8 went wrong. Look at who voted, then change the examples.`, 'try');
   });
-  const out2 = say();
-  box.append(el('p', {}, 'The numbers here are made up for practice. ● means clean enough for the blue bin. ■ means food or liquid is left in it. Choose up to 8 items for the helper to learn from.'), list, svgBox, el('div', { class: 'row' }, el('label', { for: 'l4k' }, 'Nearest examples to ask'), kpick, test), res, out,
-    el('h3', {}, 'Plan for mistakes'), el('p', {}, 'One dirty item can spoil a whole bin of paper. When the helper is unsure, what should it do?'), el('div', { class: 'opts two' }, [['Say “please check” and let a person decide', 1], ['Guess, because it is usually right', 0], ['Always say recycle, to be positive', 0]].map(([t, v]) => btn(t, e => { if (v) { e.currentTarget.classList.add('right'); person = true; tell(out2, 'Yes. A good solution says what happens when the AI is unsure, and who is responsible.' + (hit ? '' : ' Now get all eight right above.'), 'good'); if (hit) done(); } else tell(out2, 'Think about the cost of each kind of mistake.', 'try'); }, 'opt'))), out2);
+  const lock = () => {
+    locked = true; shown = false; look = null; guess = []; res.replaceChildren(); tell(out, ''); const D = train(), note = say(), rows = el('div', { class: 'preds' });
+    const ask = () => rows.replaceChildren(...BINLAST.map((p, i) => el('div', { class: 'pred', role: 'group', 'aria-label': p.n }, el('span', {}, el('b', {}, `${'ABCD'[i]}. ${p.n}`), el('small', {}, `weight ${p.x}, dampness ${p.y}`)), [1, 0].map(v => btn(word(v), () => { guess[i] = v; ask(); rows.children[i].querySelectorAll('button')[v ? 0 : 1].focus(); }, 'tab', { 'aria-pressed': String(guess[i] === v) })))));
+    const show = btn('Show the answers', () => {
+      if ([0, 1, 2, 3].some(i => guess[i] === undefined)) return tell(note, 'Predict all four first.', 'try');
+      shown = true; times++; const R = BINLAST.map(p => ({ p, g: votes(p, D, k) })), [good, dirtyIn, cleanOut] = sums(R), mine = R.filter((r, i) => r.g.ok === guess[i]).length, why = el('p', { role: 'status' });
+      exam.replaceChildren(el('h3', {}, 'The last test'), el('div', { class: 'scroll' }, el('table', { class: 'lasttest' }, el('thead', {}, el('tr', {}, ['Item', 'You predicted', 'The helper said', 'The truth'].map(t => el('th', { scope: 'col' }, t)))), el('tbody', {}, R.map((r, i) => el('tr', {}, el('th', { scope: 'row' }, btn(`${'ABCD'[i]}. ${r.p.n}`, () => { look = r.p; why.textContent = r.g.text; draw(); }, 'linkish')), [guess[i], r.g.ok, r.p.ok].map((v, c) => el('td', { class: c === 1 && v !== r.p.ok ? 'off' : '' }, word(v)))))))),
+        why, figures([['The helper was right on', `${good} of 4`], ['Dirty items let in', dirtyIn], ['Clean items thrown away', cleanOut], ['You predicted the helper', `${mine} of 4 times`]]), note, btn('Change the helper', () => { locked = false; look = null; exam.replaceChildren(); draw(); list.querySelector('button').focus(); }, 'btn alt'));
+      tell(note, `${times > 1 ? 'You have seen these four before, so they are not new any more. A fair test now would need new items.' : 'This is the fairer score, because nobody changed the helper to fit these four.'} ${R[2].g.ok ? 'The sauce on the plate is dry, so weight and dampness cannot show it. A person has to check items like that.' : ''}`, 'good'); draw(); if (person) done();
+    });
+    exam.replaceChildren(el('h3', {}, 'The last test'), el('p', {}, `The helper is locked, and the colours on the chart are hidden. For each new item, find the nearest ${k === 1 ? 'example' : 'three examples'} and predict what the helper will say.`), times ? el('p', {}, 'You have seen the answers to these four items before, so they are not new any more.') : '', rows, show, note); ask(); draw(); exam.scrollIntoView({ block: 'nearest' }); rows.querySelector('button').focus({ preventScroll: true });
+  };
+  box.append(el('p', {}, 'The numbers here are made up for practice. ● means clean enough for the blue bin. ■ means food or liquid is left in it. Choose up to 8 items for the helper to learn from.'), list, el('div', { class: 'binlab' }, svgBox, el('div', {}, el('ol', { class: 'goals' }, goals), el('div', { class: 'row' }, el('label', { for: 'l4k' }, 'Nearest examples to ask'), kpick, test), out, res, exam)),
+    el('h3', {}, 'Plan for mistakes'), el('p', {}, 'One dirty item can spoil a whole bin of paper. When the helper is unsure, what should it do?'), el('div', { class: 'opts two' }, [['Say “please check” and let a person decide', 1], ['Guess, because it is usually right', 0], ['Always say recycle, to be positive', 0]].map(([t, v]) => btn(t, e => { if (v) { e.currentTarget.classList.add('right'); person = true; draw(); tell(out2, 'Yes. A good solution says what happens when the AI is unsure, and who is responsible.' + (shown ? '' : ' Now finish the last test above.'), 'good'); if (shown) done(); } else tell(out2, 'Think about the cost of each kind of mistake.', 'try'); }, 'opt'))), out2);
   draw();
 };
 
@@ -230,4 +290,4 @@ if (typeof PLAY !== 'undefined') PLAY['sorting-6'] = (box, done) => rounds(box, 
     pane.append(el('p', {}, 'Sorting costs about n log₂ n comparisons. After that, each search costs about log₂ n. Without sorting, a search costs (n + 1) ÷ 2 on average. For 1,000 names, find the smallest number of searches that makes sorting worth it.'), pick, lab, sl, cmp, el('div', { class: 'row' }, btn('This is the smallest', () => { const k = +sl.value, b = breakEven(n); if (n !== 1000) return tell(out, 'Choose 1,000 names for this question. Then compare the other sizes.', 'try'); if (k === b) { tell(out, `Yes, ${b} searches. Now try 100,000 names. The answer grows slowly because it is close to 2 log₂ n.`, 'good'); won(); } else tell(out, k < b ? 'Sorting still costs more here.' : 'Sorting pays here, but a smaller number also works.', 'try'); })), out); draw();
   }
 }, done);
-if (typeof module !== 'undefined') module.exports = { THINGS, guessThing, TEACH, READS, follow, ranked, babble, FAIR, draftStory, knn, BIN, BINTEST, FALLS, tally, HOT, fitLine, sse, breakEven, lin, srt };
+if (typeof module !== 'undefined') module.exports = { THINGS, guessThing, TEACH, READS, follow, ranked, babble, FAIR, draftStory, FACTCARD, editCheck, creditLine, PLACES, CAST, TROUBLE, knn, votes, BIN, BINTEST, BINLAST, FALLS, tally, HOT, fitLine, sse, breakEven, lin, srt };

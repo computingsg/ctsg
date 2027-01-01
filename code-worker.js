@@ -123,17 +123,67 @@ class Out:
     def flush(self): pass
 
 class Counted(list):
-    """A list that counts how often a program looks inside it."""
-    looks = 0
-    def __getitem__(self, i): Counted.looks += 1; return super().__getitem__(i)
-    def __iter__(self): Counted.looks += len(self); return super().__iter__()
-    def __contains__(self, v): Counted.looks += len(self); return super().__contains__(v)
-    def index(self, *a): Counted.looks += len(self); return super().index(*a)
+    """A list that counts looks. A look is reading one item, and a copy reads every item that it takes."""
+    looks = copied = 0
+    def __getitem__(self, i):
+        v = list.__getitem__(self, i)
+        if not isinstance(i, slice): Counted.looks += 1; return v
+        Counted.looks += len(v); Counted.copied += len(v); return Counted(v)
+    def __iter__(self):
+        for i in range(len(self)): yield self[i]
+    def __reversed__(self):
+        for i in range(len(self) - 1, -1, -1): yield self[i]
+    def __contains__(self, v): return any(x == v for x in self)
+    def __add__(self, other): return Counted(list.__add__(self[:], other))
+    def copy(self): return self[:]
+    def count(self, v): return sum(x == v for x in self)
+    def index(self, v, start=0, stop=None):
+        for i in range(*slice(start, stop).indices(len(self))):
+            if self[i] == v: return i
+        raise ValueError(f'{v!r} is not in list')
+    def pop(self, i=-1): Counted.looks += 1; return super().pop(i)
+
+LOOPS = (ast.For, ast.While, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
+
+def built(code):
+    """How the student's program is built: a loop, a loop inside a loop, and Python's own sorting. Comments and text do not count."""
+    try: tree = ast.parse(code)
+    except (SyntaxError, ValueError): return {}
+    every = list(ast.walk(tree)); own = {f.name: f for f in every if isinstance(f, ast.FunctionDef)}
+    named = set(own) | {n.id for n in every if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)} | {a.arg for a in every if isinstance(a, ast.arg)}
+    def repeats(nodes, seen=frozenset()):
+        """A loop in these lines, or in a function of the program that they call. A function that calls itself repeats too."""
+        for n in (c for top in nodes for c in ast.walk(top)):
+            if isinstance(n, LOOPS): return True
+            f = n.func.id if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) else None
+            if f in seen or (f in ('map', 'filter') and f not in named): return True
+            if f in own and repeats(own[f].body, seen | {f}): return True
+        return False
+    def body(n): return n.body if isinstance(n, (ast.For, ast.While)) else [n.key, n.value] if isinstance(n, ast.DictComp) else [n.elt]
+    def sorts(n):
+        if isinstance(n, ast.Name): return n.id == 'sorted' and n.id not in named
+        if isinstance(n, (ast.Import, ast.ImportFrom)): return bool({'heapq', 'bisect'} & {getattr(n, 'module', None), *(a.name for a in n.names)})
+        return isinstance(n, ast.Attribute) and n.attr == 'sort'
+    return dict(loop=repeats([tree]), nested=any(len(getattr(n, 'generators', ())) > 1 or repeats(body(n)) for n in every if isinstance(n, LOOPS)), nosort=not any(map(sorts, every)))
 
 def show(v):
     try: r = repr(v)
     except Exception: r = '?'
     return r if len(r) < 90 else r[:86] + ' ...'
+
+def boxes(vs):
+    """The student's own values, without the names that Python or this page put there."""
+    mine = {k: show(v) for k, v in vs.items() if k[0] not in '_.' and k != 'input' and not isinstance(v, (types.ModuleType, types.FunctionType, types.BuiltinFunctionType, types.MethodType, type))}
+    return list(mine.items())[:12]
+
+def inside(f): return '' if f.f_code.co_name == '<module>' else f.f_code.co_name
+
+def stopped(e):
+    """The line of the student's program that was running when it stopped, and the values at that moment."""
+    at = [None, '', []]
+    for f, line in traceback.walk_tb(e.__traceback__):
+        if f.f_code.co_filename == 'main.py': at = [line, inside(f), boxes(f.f_locals)]
+    return at
 
 def run(code, inputs=(), trace=False, seed=1, calls=(), silent=False):
     """Runs one program and reports what it printed and drew, and the line of any mistake."""
@@ -150,9 +200,9 @@ def run(code, inputs=(), trace=False, seed=1, calls=(), silent=False):
     def tracer(f, ev, arg):
         if f.f_code.co_filename != 'main.py': return None
         if ev == 'line':
-            if len(steps) >= 600: res['cut'] = True; sys.settrace(None); return None
-            vs = {k: show(v) for k, v in f.f_locals.items() if k[0] != '_' and k != 'input' and not isinstance(v, (types.ModuleType, types.FunctionType, types.BuiltinFunctionType, types.MethodType, type))}
-            steps.append([f.f_lineno, f.f_code.co_name if f.f_code.co_name != '<module>' else '', list(vs.items())[:12], len(out.s), len(page.cmds)])
+            now = [f.f_lineno, inside(f), boxes(f.f_locals), len(out.s), len(page.cmds)]
+            if len(steps) >= 600: res['cut'] = now; sys.settrace(None); return None
+            steps.append(now)
         return tracer
     old, sys.stdout = sys.stdout, out
     try:
@@ -162,15 +212,16 @@ def run(code, inputs=(), trace=False, seed=1, calls=(), silent=False):
         finally: sys.settrace(None)
         res['calls'] = []
         for c in calls:
-            page.cmds.clear(); Counted.looks = 0
+            page.cmds.clear(); Counted.looks = Counted.copied = 0
             if trace: sys.settrace(tracer)
             try: v = eval(c, {**ns, 'Counted': Counted})
             finally: sys.settrace(None)
-            res['calls'].append(dict(call=c, got=show(v), full=repr(v)[:3000], looks=Counted.looks, draw=list(page.cmds)))
-    except NeedInput: pass
-    except TooMuch as e: res['err'] = dict(type='TooMuch', msg=str(e), line=None)
-    except SystemExit: pass
+            res['calls'].append(dict(call=c, got=show(v), full=repr(v)[:3000], looks=Counted.looks, copied=Counted.copied, draw=list(page.cmds)))
+        res['end'] = [None, '', boxes(ns)]
+    except (NeedInput, SystemExit) as e: res['end'] = stopped(e)
+    except TooMuch as e: res['err'], res['end'] = dict(type='TooMuch', msg=str(e), line=None), stopped(e)
     except BaseException as e:
+        res['end'] = stopped(e)
         line = getattr(e, 'lineno', None) if isinstance(e, SyntaxError) else None
         if line is None:
             for f in traceback.extract_tb(e.__traceback__):
@@ -178,7 +229,7 @@ def run(code, inputs=(), trace=False, seed=1, calls=(), silent=False):
         msg = ''.join(traceback.TracebackException(type(e), e, e.__traceback__).format_exception_only()).strip().split('\\n')[-1]
         res['err'] = dict(type=type(e).__name__, msg=msg.split(': ', 1)[-1], line=line)
     finally: sys.stdout = old
-    res.update(out=out.s, draw=page.cmds, bg=page.bg, steps=steps)
+    res.update(built=built(code), out=out.s, draw=page.cmds, bg=page.bg, steps=steps, used=list(inputs)[:len(inputs) - len(given)])
     return res
 
 def work(job):
