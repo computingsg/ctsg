@@ -45,7 +45,7 @@ To add a coding mission, copy an entry in `missions.js`. The page compares what 
 
 A puzzle maker returns a question, the answer, a hint and `traps` or option tips: the wrong answers that a common mistake gives, each with a hint about that mistake. For P1 to P4 the question is a fixed sentence in `STEMS`, so that it has a voice clip.
 
-If you change words that are read aloud, delete the matching clip in `voice/` and record it again. The voice says a lone capital A as “uh”. `tools/voice-text.js` can respell it for the voice: a comma after the letter helps, as in “comes A, again”.
+If you change words that are read aloud, delete the matching clip in `voice/` and record it again. The voice says a lone capital A as “uh”, so `tools/voice-text.js` spells the letter “eigh” for it. Write AI as it is: the voice says it correctly.
 
 ## Before you push
 
