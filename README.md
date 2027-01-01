@@ -41,11 +41,11 @@ There is no build step. Serve the folder from any web host. To try it on your ow
 
 To add a subject lab, copy an entry in `labs.js`, then add `art/lab-<id>.webp` and record the voice in the same way.
 
-To add a coding mission, copy an entry in `missions.js`. The page compares what the student's program does with what `solution` does, so check that `start` does not pass and that `solution` does. If the program must use a loop, or must not use Python’s own sorting, say so in `need`. The page looks for it in the program itself, not in its text or comments. A drawing mission needs a preview, `art/<id>.svg`.
+To add a coding mission, copy an entry in `missions.js`. The page compares what the student's program does with what `solution` does, so check that `start` does not pass and that `solution` does. If the program must use a loop, or must not use Python’s own sorting, say so in `need`. The page looks for it in the program itself, not in its text or comments. If the story ends with what the program prints, put that text in `shows`, so that it stands on a line of its own. A drawing mission needs a preview, `art/<id>.svg`.
 
 A puzzle maker returns a question, the answer, a hint and `traps` or option tips: the wrong answers that a common mistake gives, each with a hint about that mistake. For P1 to P4 the question is a fixed sentence in `STEMS`, so that it has a voice clip.
 
-If you change words that are read aloud, delete the matching clip in `voice/` and record it again.
+If you change words that are read aloud, delete the matching clip in `voice/` and record it again. The voice says a lone capital A as “uh”. `tools/voice-text.js` can respell it for the voice: a comma after the letter helps, as in “comes A, again”.
 
 ## Before you push
 
