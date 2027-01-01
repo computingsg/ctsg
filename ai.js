@@ -120,7 +120,7 @@ if (typeof PLAY !== 'undefined') PLAY['learning-3'] = (box, done) => {
   try { const old = JSON.parse(sessionStorage.getItem(SPOT)); if (old && old.made && old.book.length === 4) { S = old; welcome = true; } } catch { /* nothing kept, or storage is off */ }
   const keep = () => { try { S.book ? sessionStorage.setItem(SPOT, JSON.stringify(S)) : sessionStorage.removeItem(SPOT); } catch { /* same */ } };
   const bar = el('ol', { class: 'steps' }), pane = el('div'), names = ['Plan', 'Check the draft', 'Pictures', 'Say who did what', 'Read'];
-  const go = (step, page = 0) => { S.step = step; S.page = page; draw(); };
+  const go = (step, page = 0) => { S.step = step; S.page = page; draw(); const top = pane.firstElementChild; top.tabIndex = -1; top.focus({ preventScroll: true }); if (bar.getBoundingClientRect().top < 0) bringUp(box.closest('.stage') || box); };
   const goBack = () => (S.step === 4 ? go(3) : S.step === 3 ? go(2, 3) : S.page ? go(S.step, S.page - 1) : S.step === 2 ? go(1, 3) : go(0));
   const choose = (label, key, list) => el('fieldset', { class: 'choose' }, el('legend', {}, label), el('div', { class: 'pad' }, list.map(([v, t]) => btn(t, () => { S.pick[key] = v; draw(); }, 'tab', { 'aria-pressed': String(S.pick[key] === v) }))));
   const art = p => el('div', { class: 'pagepic bg-' + p.bg, role: 'img', 'aria-label': `Picture: ${p.who.map(w => (CAST.find(c => c[0] === w) || [, 'the robot'])[1]).join(' and ') || 'nobody'} at ${PLACES.find(x => x[0] === p.bg)[1]}` }, p.who.map(w => el('img', { src: `art/${w}-p.webp`, alt: '' })));
@@ -238,7 +238,7 @@ if (typeof PLAY !== 'undefined') PLAY['learning-5'] = (box, done) => rounds(box,
   let better = false, seen = false; const out = say(), sl = el('input', { type: 'range', id: 'l5t', min: 1, max: 100, value: i ? 69 : 100, 'aria-label': 'Alarm level' }), lab = el('b'), fig = el('div'), strip = el('div', { class: 'dots' });
   const B = () => better ? FALLS.B2 : FALLS.B;
   const dots = (rows, t) => el('div', { class: 'dotline' }, rows.map(([s, y]) => el('i', { class: (y ? 'fell' : '') + (s >= t ? ' on' : ''), style: `left:${s}%` })), el('span', { style: `left:${t}%` }));
-  const box4 = (c, title) => el('div', { class: 'matrix' }, el('h4', {}, title), el('dl', {}, ...[['Falls caught', c.hit], ['Falls missed', c.miss], ['False alarms', c.false], ['Rightly quiet', c.quiet], ['Accuracy', Math.round(c.acc * 100) + '%']].map(([a, b]) => el('div', {}, el('dt', {}, a), el('dd', {}, b)))));
+  const box4 = (c, title) => el('div', { class: 'matrix' }, el('h3', { class: 'minor' }, title), el('dl', {}, ...[['Falls caught', c.hit], ['Falls missed', c.miss], ['False alarms', c.false], ['Rightly quiet', c.quiet], ['Accuracy', Math.round(c.acc * 100) + '%']].map(([a, b]) => el('div', {}, el('dt', {}, a), el('dd', {}, b)))));
   const draw = () => {
     const t = +sl.value; lab.textContent = `Ring when the score is ${t} or more`;
     if (!i) { const all = [...FALLS.A, ...FALLS.B]; strip.replaceChildren(dots(all, t)); fig.replaceChildren(box4(tally(all, t), 'All 40 events')); }

@@ -13,6 +13,7 @@ const el = (tag, attrs = {}, ...kids) => {
 const btn = (label, onclick, cls = 'btn', attrs = {}) => el('button', { type: 'button', class: cls, onclick, ...attrs }, label);
 const say = () => el('p', { class: 'say', role: 'status' });
 const tell = (s, text, kind = '') => { s.textContent = text; s.dataset.kind = kind; };
+const bringUp = e => e.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 const wait = ms => new Promise(r => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? Math.min(ms, 60) : ms));
 const ROBOT = '<svg viewBox="0 0 48 48" aria-hidden="true" stroke="#16213f" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M24 13V7"/><circle cx="24" cy="5.5" r="3.4" fill="#ff6b5b"/><path d="M8 38V24a13 13 0 0 1 13-13h6a13 13 0 0 1 13 13v14z" fill="#fff"/><path d="M13 32h22v6H13z" fill="#17a398"/><rect x="11.5" y="17" width="25" height="13" rx="5" fill="#16213f"/><path d="M16 25q2.500-4 5 0M27 25q2.500-4 5 0" stroke="#46f0ea" fill="none"/><circle cx="12" cy="40" r="5.500" fill="#17a398" stroke-width="3.400"/><circle cx="36" cy="40" r="5.500" fill="#17a398" stroke-width="3.400"/></svg>';
 const DIR = { up: ['↑', 0, -1], down: ['↓', 0, 1], left: ['←', -1, 0], right: ['→', 1, 0] };
@@ -26,24 +27,32 @@ function rounds(box, names, draw, done) {
     draw(i, pane, () => {
       won.add(i); bar.children[i].textContent = names[i] + ' ✓';
       if (won.size === names.length) done();
-      else if (!pane.querySelector('.nextround')) { const n = names.findIndex((_, k) => !won.has(k)); pane.append(btn('Next: ' + names[n], () => open(n), 'btn alt nextround')); }
+      else if (!pane.querySelector('.nextround')) { const n = names.findIndex((_, k) => !won.has(k)); pane.append(btn('Next: ' + names[n], () => { open(n); bar.children[n].focus({ preventScroll: true }); if (bar.getBoundingClientRect().top < 0) bringUp(box.closest('.stage') || box); }, 'btn alt nextround')); }
     });
   };
   box.append(bar, pane); open(0);
 }
 
-// Robot on a grid. map: '.' floor, '#' wall, 'R' robot, 'G' goal.
+// Robot on a grid. map: '.' floor, '#' wall, 'R' robot, 'G' goal. A screen reader gets the map in words, row by row, and the robot's place after every run.
+const COLS = a => (a.length === 1 ? `column ${a[0]}` : a.length > 2 && a[a.length - 1] - a[0] === a.length - 1 ? `columns ${a[0]} to ${a[a.length - 1]}` : `columns ${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
+const mapWords = (map, goalName) => map.map((row, y) => {
+  const at = c => [...row].flatMap((t, x) => (t === c ? [x + 1] : [])), walls = at('#');
+  const parts = [at('R').length && `the robot starts in column ${at('R')[0]}`, at('G').length && `the ${goalName} is in column ${at('G')[0]}`, walls.length && `${COLS(walls)} ${walls.length > 1 ? 'are' : 'is'} blocked`].filter(Boolean);
+  return `Row ${y + 1}: ${parts.length ? parts.join(', and ') : 'every square is free'}.`;
+});
 function robotGrid(map, goalName, walls = 'hedge', icon = '') {
-  const w = map[0].length, cells = [], start = {}, grid = el('div', { class: 'grid ' + walls, style: `--w:${w}`, role: 'img', 'aria-label': `Map, ${w} squares wide and ${map.length} squares tall. The robot must reach the ${goalName}. Dark squares block the way.` });
+  const w = map[0].length, cells = [], start = {}, now = { x: 0, y: 0 }, grid = el('div', { class: 'grid ' + walls, style: `--w:${w}`, 'aria-hidden': 'true' });
+  const where = el('p'), words = el('div', { class: 'sr', role: 'group', 'aria-label': 'The map in words' }, el('p', {}, `The map has ${w} columns and ${map.length} rows. Row 1 is at the top.`), mapWords(map, goalName).map(t => el('p', {}, t)), where);
   map.forEach((row, y) => [...row].forEach((c, x) => {
     const t = el('div', { class: 'cell' + (c === '#' ? ' wall' : c === 'G' ? ' goal' : '') }, c === 'G' ? [el('span', { class: 'flag', 'aria-hidden': 'true' }, icon), goalName] : c === 'R' ? el('small', {}, 'start') : '');
     if (c === 'R') Object.assign(start, { x, y });
     cells.push(t); grid.append(t);
   }));
   const bot = el('div', { class: 'bot', html: ROBOT }); grid.append(bot);
-  const place = p => { bot.style.setProperty('--x', p.x); bot.style.setProperty('--y', p.y); };
+  const spot = () => `The robot is in row ${now.y + 1}, column ${now.x + 1}.`;
+  const place = p => { Object.assign(now, { x: p.x, y: p.y }); bot.style.setProperty('--x', p.x); bot.style.setProperty('--y', p.y); where.textContent = spot(); };
   place(start);
-  return { grid, start, place, at: (x, y) => (map[y] && map[y][x]) || '#' };
+  return { grid, view: el('div', { class: 'mapbox' }, grid, words), spot, start, place, at: (x, y) => (map[y] && map[y][x]) || '#' };
 }
 async function runRobot(g, list, onStep) {
   let p = { ...g.start }; g.place(p); await wait(250);
@@ -56,6 +65,8 @@ async function runRobot(g, list, onStep) {
   }
   return { ok: g.at(p.x, p.y) === 'G' };
 }
+const tellAt = (g, out, text, kind) => { tell(out, text, kind); out.append(el('span', { class: 'sr' }, ' ' + g.spot())); };
+const aside = () => el('p', { class: 'sr', role: 'status' });
 const arrowPad = add => el('div', { class: 'pad' }, Object.entries(DIR).map(([d, a]) => btn([a[0] + ' ' + d], () => add(d), 'card')));
 
 PLAY['steps-1'] = (box, done) => {
@@ -65,19 +76,19 @@ PLAY['steps-1'] = (box, done) => {
     { map: ['....G', '.##..', 'R....'], prog: ['right', 'right', 'right', 'right', 'up', 'right'], note: 'A friend wrote these cards, but one is wrong. Find it. Tap a card to take it out, then add the right one.' },
   ];
   rounds(box, ['Map 1', 'Map 2', 'Map 3'], (i, pane, won) => {
-    const g = robotGrid(L[i].map, 'tray return', 'hedge', '🍽️'), out = say(), strip = el('div', { class: 'strip', 'aria-label': 'Your cards' });
+    const g = robotGrid(L[i].map, 'tray return', 'hedge', '🍽️'), out = say(), heard = aside(), strip = el('div', { class: 'strip', role: 'group', 'aria-label': 'Your cards' });
     let prog = [...L[i].prog], busy = false;
     const draw = () => strip.replaceChildren(...(prog.length ? prog.map((d, k) => btn(DIR[d][0], () => { if (!busy) { prog.splice(k, 1); draw(); } }, 'card small', { 'aria-label': `Step ${k + 1}: ${d}. Tap to remove.` })) : [el('span', { class: 'quiet' }, 'Your cards go here.')]));
     const go = btn('Go', async () => {
       if (busy || !prog.length) return; busy = true; go.disabled = true; tell(out, '');
       const r = await runRobot(g, prog.map(d => ({ d })), (_, k) => { [...strip.children].forEach((c, j) => c.classList.toggle('now', j === k)); });
       busy = false; go.disabled = false;
-      if (r.ok) { tell(out, `The tray is back. You used ${prog.length} cards.`, 'good'); won(); }
-      else tell(out, r.bump ? `Bump! Step ${r.bump} walks into something. Tap that card to take it out.` : 'The robot stopped before the tray return. Check your last few cards.', 'try');
+      if (r.ok) { tellAt(g, out, `The tray is back. You used ${prog.length} cards.`, 'good'); won(); }
+      else tellAt(g, out, r.bump ? `Bump! Step ${r.bump} walks into something. Tap that card to take it out.` : 'The robot stopped before the tray return. Check your last few cards.', 'try');
     });
-    pane.append(L[i].note ? el('p', {}, L[i].note) : '', el('div', { class: 'duo' }, g.grid, el('div', {}, strip,
-      arrowPad(d => { if (!busy && prog.length < 14) { prog.push(d); draw(); } }),
-      el('div', { class: 'row' }, go, btn('Clear', () => { if (!busy) { prog = []; g.place(g.start); draw(); tell(out, ''); } }, 'btn alt')), out)));
+    pane.append(L[i].note ? el('p', {}, L[i].note) : '', el('div', { class: 'duo' }, g.view, el('div', {}, strip,
+      arrowPad(d => { if (!busy && prog.length < 14) { prog.push(d); draw(); tell(heard, `Card ${prog.length}: ${d}.`); } }),
+      el('div', { class: 'row' }, go, btn('Clear', () => { if (!busy) { prog = []; g.place(g.start); draw(); tell(out, ''); tell(heard, 'No cards.'); } }, 'btn alt')), out, heard)));
     draw();
   }, done);
 };
@@ -89,9 +100,9 @@ PLAY['steps-2'] = (box, done) => {
     { map: ['######.G', '###....#', 'R...####'], max: 5 },
   ];
   rounds(box, ['Stair 1', 'Stair 2', 'Stair 3'], (i, pane, won) => {
-    const g = robotGrid(L[i].map, 'door', 'brick', '🚪'), out = say();
+    const g = robotGrid(L[i].map, 'door', 'brick', '🚪'), out = say(), heard = aside();
     let n = 2, into = 'loop', busy = false; const p = { loop: [], after: [] };
-    const zone = { loop: el('div', { class: 'strip' }), after: el('div', { class: 'strip' }) }, count = el('b', { class: 'big' }), left = el('p', { class: 'quiet' }), pick = el('div', { class: 'row' });
+    const zone = { loop: el('div', { class: 'strip', role: 'group', 'aria-label': 'Cards to repeat' }), after: el('div', { class: 'strip', role: 'group', 'aria-label': 'Cards for afterwards' }) }, count = el('b', { class: 'big' }), left = el('p', { class: 'quiet' }), pick = el('div', { class: 'row' });
     const draw = () => {
       count.textContent = n; left.textContent = `Cards used: ${p.loop.length + p.after.length} of ${L[i].max}`;
       for (const z of ['loop', 'after']) zone[z].replaceChildren(...(p[z].length ? p[z].map((d, k) => btn(DIR[d][0], () => { if (!busy) { p[z].splice(k, 1); draw(); } }, 'card small', { 'aria-label': `${d}. Tap to remove.` })) : [el('span', { class: 'quiet' }, z === 'loop' ? 'Cards to repeat' : 'Cards for afterwards')]));
@@ -102,11 +113,11 @@ PLAY['steps-2'] = (box, done) => {
       if (busy || !list.length) return; busy = true; go.disabled = true;
       const r = await runRobot(g, list, s => { for (const z of ['loop', 'after']) [...zone[z].children].forEach((c, j) => c.classList.toggle('now', z === s.z && j === s.k)); tell(out, s.z === 'loop' ? `Round ${s.r + 1} of ${n}` : 'After the loop'); });
       busy = false; go.disabled = false;
-      if (r.ok) { tell(out, `You made ${list.length} moves with only ${p.loop.length + p.after.length} cards.`, 'good'); won(); }
-      else tell(out, r.bump ? `Bump on move ${r.bump}. Trace one stair with your finger. What repeats?` : 'Not at the door yet. Check the number of rounds and what is left over.', 'try');
+      if (r.ok) { tellAt(g, out, `You made ${list.length} moves with only ${p.loop.length + p.after.length} cards.`, 'good'); won(); }
+      else tellAt(g, out, r.bump ? `Bump on move ${r.bump}. Trace one stair with your finger. What repeats?` : 'Not at the door yet. Check the number of rounds and what is left over.', 'try');
     });
-    pane.append(el('div', { class: 'duo' }, g.grid, el('div', {}, el('div', { class: 'loop' }, el('div', { class: 'row' }, 'Repeat', btn('−', () => { if (!busy && n > 1) { n--; draw(); } }, 'card small', { 'aria-label': 'Fewer rounds' }), count, btn('+', () => { if (!busy && n < 6) { n++; draw(); } }, 'card small', { 'aria-label': 'More rounds' }), 'times'), zone.loop), el('p', { class: 'then' }, 'Then'), zone.after, pick,
-      arrowPad(d => { if (busy) return; if (p.loop.length + p.after.length >= L[i].max) return tell(out, `Only ${L[i].max} cards for this stair. Tap a card to remove it.`, 'try'); p[into].push(d); draw(); }), left, el('div', { class: 'row' }, go), out)));
+    pane.append(el('div', { class: 'duo' }, g.view, el('div', {}, el('div', { class: 'loop' }, el('div', { class: 'row' }, 'Repeat', btn('−', () => { if (!busy && n > 1) { n--; draw(); } }, 'card small', { 'aria-label': 'Fewer rounds' }), count, btn('+', () => { if (!busy && n < 6) { n++; draw(); } }, 'card small', { 'aria-label': 'More rounds' }), 'times'), zone.loop), el('p', { class: 'then' }, 'Then'), zone.after, pick,
+      arrowPad(d => { if (busy) return; if (p.loop.length + p.after.length >= L[i].max) return tell(out, `Only ${L[i].max} cards for this stair. Tap a card to remove it.`, 'try'); p[into].push(d); draw(); tell(heard, `${into === 'loop' ? 'In the loop' : 'After the loop'}, card ${p[into].length}: ${d}.`); }), left, el('div', { class: 'row' }, go), out, heard)));
     draw();
   }, done);
 };
@@ -223,11 +234,13 @@ const score = (set, goal) => goal === 'count' ? set.length : set.reduce((t, b) =
 const optimum = (B, goal) => { const s = [...B].sort((a, b) => a[1] - b[1]), best = [0]; s.forEach((b, i) => { let j = i; while (j > 0 && s[j - 1][1] > b[0]) j--; best.push(Math.max(best[i], best[j] + score([b], goal))); }); return best.at(-1); };
 PLAY['steps-6'] = (box, done) => {
   let B = [[9, 11], [10, 14], [11, 12], [11, 15], [12, 14], [13, 16], [14, 17], [16, 18]], pick = new Set(), goal = 'count', solved = false, countered = false;
-  const area = el('div', { class: 'bookings' }), out = say(), out2 = say(), goals = el('div', { class: 'row' });
+  const area = el('div', { class: 'bookings' }), rows = el('ul'), out = say(), out2 = say(), goals = el('div', { class: 'row' });
   const unit = () => goal === 'count' ? 'bookings' : 'hours';
+  const turn = i => { pick.has(i) ? pick.delete(i) : pick.add(i); draw(); tell(out, ''); };
   const draw = () => {
     const on = B.filter((_, i) => pick.has(i)), bad = b => on.includes(b) && on.some(o => o !== b && clash(o, b));
-    area.replaceChildren(el('div', { class: 'hours', 'aria-hidden': 'true' }, [9, 11, 13, 15, 17].map(h => el('span', { style: `left:${(h - 9) / 9 * 100}%` }, h + ':00'))), ...B.map((b, i) => el('div', { class: 'lane2' }, btn(`${b[0]}–${b[1]}`, () => { pick.has(i) ? pick.delete(i) : pick.add(i); draw(); tell(out, ''); }, 'booking' + (bad(b) ? ' bad' : ''), { style: `left:${(b[0] - 9) / 9 * 100}%;width:${(b[1] - b[0]) / 9 * 100}%`, 'aria-pressed': String(pick.has(i)), 'aria-label': `${b[0]}:00 to ${b[1]}:00${bad(b) ? ', clashes' : ''}` }))));
+    area.replaceChildren(el('div', { class: 'hours', 'aria-hidden': 'true' }, [9, 11, 13, 15, 17].map(h => el('span', { style: `left:${(h - 9) / 9 * 100}%` }, h + ':00'))), ...B.map((b, i) => el('div', { class: 'lane2' }, btn(el('span', {}, `${b[0]}–${b[1]}`), () => turn(i), 'booking' + (bad(b) ? ' bad' : '') + (b[1] - b[0] > 1 ? '' : b[1] > 16 ? ' short end' : ' short'), { style: `left:${(b[0] - 9) / 9 * 100}%;width:${(b[1] - b[0]) / 9 * 100}%`, 'aria-pressed': String(pick.has(i)), 'aria-label': `${b[0]}:00 to ${b[1]}:00${bad(b) ? ', clashes' : ''}` }))));
+    rows.replaceChildren(...B.map((b, i) => el('li', {}, el('label', { class: bad(b) ? 'bad' : null }, el('input', { type: 'checkbox', checked: pick.has(i), onchange: () => turn(i) }), el('span', {}, `${b[0]}:00 to ${b[1]}:00`), el('small', {}, `${b[1] - b[0]} hour${b[1] - b[0] > 1 ? 's' : ''}${bad(b) ? ', clashes' : ''}`)))));
     goals.replaceChildren(el('span', {}, 'Goal:'), ...[['count', 'most bookings'], ['hours', 'most hours used']].map(([g, t]) => btn(t, () => { goal = g; draw(); tell(out, ''); tell(out2, ''); }, 'tab', { 'aria-pressed': String(goal === g) })));
   };
   const fin = () => { if (solved && countered) done(); };
@@ -248,7 +261,7 @@ PLAY['steps-6'] = (box, done) => {
     tell(out2, `No counterexample in 3,000 random sets. That is a hint, not a proof. Can you argue why ${sel.value.toLowerCase()} always works here?`, 'good');
   };
   const src = 'def plan(bookings):\n    accepted = []\n    free_from = 0\n    for start, end in sorted(bookings, key=lambda b: b[1]):\n        if start >= free_from:\n            accepted.append((start, end))\n            free_from = end\n    return accepted';
-  box.append(goals, area, el('div', { class: 'row' }, check, btn('Clear', () => { pick.clear(); draw(); tell(out, ''); }, 'btn alt')), out, el('h3', {}, 'Let a strategy choose'), el('p', {}, 'Run a strategy on this set. Then look for a set of requests where it does badly.'), el('div', { class: 'row' }, el('label', { for: 's6strategy' }, 'Strategy'), sel, btn('Run it', run), btn('Find a counterexample', hunt, 'btn alt')), out2, el('details', {}, el('summary', {}, 'See “earliest finish first” in Python'), el('pre', {}, src)));
+  box.append(goals, area, el('details', { class: 'aslist' }, el('summary', {}, 'See the bookings as a list'), rows), el('div', { class: 'row' }, check, btn('Clear', () => { pick.clear(); draw(); tell(out, ''); }, 'btn alt')), out, el('h3', {}, 'Let a strategy choose'), el('p', {}, 'Run a strategy on this set. Then look for a set of requests where it does badly.'), el('div', { class: 'row' }, el('label', { for: 's6strategy' }, 'Strategy'), sel, btn('Run it', run), btn('Find a counterexample', hunt, 'btn alt')), out2, el('details', {}, el('summary', {}, 'See “earliest finish first” in Python'), el('pre', {}, src)));
   draw();
 };
 

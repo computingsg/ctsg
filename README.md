@@ -58,6 +58,8 @@ If you changed a `.js` or `.css` file, run `sh tools/stamp.sh`. It puts a new ve
 - Name one computational thinking skill for each activity: the one a student really uses most. A lab gets one only if it is honest.
 - Girls lead the cast, and the characters grow up with the levels.
 - Obstacles are dark and paths are pale, in light and dark mode.
+- Every game can be played by touch, by keyboard and with a screen reader. When a game draws its buttons again, `app.js` gives the focus to the new button with the same name, or to the nearest one. `robotGrid()` in `play.js` says its map in words, row by row. Give any new picture that a learner must read the same: words, a list or a table.
+- On a phone, the trail folds to one line that opens into the names, and “Play now” (“Start” from Secondary 1) brings the game to the top of the screen.
 - No activity sends anything to an online AI service. P1 to P3 activities do not ask pupils to use AI tools.
 - No login. Progress and code stay on the student's device. Code runs in the student's own browser.
 

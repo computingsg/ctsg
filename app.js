@@ -31,7 +31,16 @@
   const picture = id => el('span', { class: 'pic' }, el('img', { src: `art/${isLab(id) ? id : 'act-' + id}.webp`, alt: '', loading: 'lazy' }));
   const KIDS = [['weiming-p', 'aisyah-p'], ['chloe-p', 'arjun-p'], ['aisyah-p', 'chloe-p'], ['priya-s', 'arjun-s'], ['aisyah-s', 'chloe-s'], ['priya-j', 'chloe-j']];
   const toLevel = b => ({ href: '#level-' + b }), forLevel = b => ({ href: '#teachers-' + b });
-  const strip = id => { const b = levelOf(id); return el('nav', { class: `band trail b${b}`, 'aria-label': `${BANDS[b - 1].name}, in order` }, el('ol', {}, path(b).map((n, i) => el('li', { class: n === id ? 'here' : done(n) ? 'done' : '' }, el('a', { ...link(n), 'aria-current': n === id ? 'step' : false }, el('b', {}, done(n) && n !== id ? '★' : i + 1), el('span', {}, titleOf(n))))))); };
+  // The trail of a level, in order. On a phone it folds to one line, such as "1 of 9", which opens a list of the names.
+  const trail = (b, label, what, all, id, won, name) => {
+    const nav = el('nav', { class: `band trail b${b}`, 'aria-label': label }), fold = btn(el('span', {}, el('b', {}, `${all.indexOf(id) + 1} of ${all.length}`), ' ' + what), () => fold.setAttribute('aria-expanded', String(nav.classList.toggle('open'))), 'fold', { 'aria-expanded': 'false' });
+    nav.append(fold, el('ol', {}, all.map((n, i) => el('li', { class: n === id ? 'here' : won(n) ? 'done' : '' }, el('a', { ...link(n), 'aria-current': n === id ? 'step' : false }, el('b', {}, won(n) && n !== id ? '★' : i + 1), el('span', {}, name(n)))))));
+    return nav;
+  };
+  const strip = id => { const b = levelOf(id), name = BANDS[b - 1].name; return trail(b, `${name}, in order`, `in ${name}`, path(b), id, done, titleOf); };
+  // On a phone the game starts below the first screen. This button goes there.
+  const playNow = (b, stage) => btn(b < 4 ? 'Play now' : 'Start', () => { stage.focus({ preventScroll: true }); bringUp(stage); }, 'btn playnow');
+  const gameBox = () => el('div', { class: 'stage', tabindex: '-1', role: 'group', 'aria-label': 'The activity' });
   const onward = id => { const b = levelOf(id), p = path(b), n = p[p.indexOf(id) + 1]; return el('section', { class: `band onward b${b}` }, n ? el('a', { class: 'nextcard', ...link(n) }, picture(n), el('span', {}, el('small', {}, `Next in ${BANDS[b - 1].name}`), el('b', {}, titleOf(n)), el('span', {}, kindOf(n)))) : el('a', { class: 'nextcard', ...(b < 6 ? toLevel(b + 1) : { href: '#journey' }) }, el('span', { class: 'pic' }, el('img', { src: 'art/friends.webp', alt: '', loading: 'lazy' })), el('span', {}, el('small', {}, `You have reached the end of ${BANDS[b - 1].name}`), el('b', {}, b < 6 ? `Move up to ${BANDS[b].name}` : 'See the end of the journey'))), el('p', {}, el('a', toLevel(b), `Back to all of ${BANDS[b - 1].name}`))); };
 
   // Endless practice. ids is one activity, or every activity of a level for mixed practice.
@@ -79,10 +88,10 @@
   const missionNotes = id => { const m = MISSIONS[id]; return [el('p', {}, el('b', {}, 'Teaching point: '), m.teach), el('p', {}, el('b', {}, `Computational thinking: `), `${SKILLS[m.skill][0]} (${SKILLS[m.skill][1]}).`), el('p', {}, el('b', {}, 'One way to do it: ')), el('pre', {}, m.solution)]; };
   function mission(id) {
     const m = MISSIONS[id], b = +id[5], B = BANDS[b - 1], all = codeAt(b), nxt = codeIds[codeIds.indexOf(id) + 1], up = nxt && nxt[5] !== id[5]; document.title = m.title;
-    const who = KIDS[b - 1][+id[7] % 2], stage = el('div', { class: 'stage' });
-    main.replaceChildren(el('section', { class: `band top scene s${b} b${b}` }, el('p', { class: 'crumb' }, el('a', toLevel(b), B.name), ' / Coding mission'), el('div', { class: 'meet' }, el('img', { class: 'host', src: `art/${who}.webp`, alt: '' }), el('div', { class: 'bubble' }, el('h1', {}, m.title), el('p', { class: 'hook' }, storyOf(m)), voice(id, 'Read it to me')))),
-      el('nav', { class: `band trail b${b}`, 'aria-label': `Coding missions, ${B.name}` }, el('ol', {}, all.map((x, i) => el('li', { class: x === id ? 'here' : saved[x] ? 'done' : '' }, el('a', { ...link(x), 'aria-current': x === id ? 'step' : false }, el('b', {}, saved[x] && x !== id ? '★' : i + 1), el('span', {}, MISSIONS[x].title)))))),
-      el('section', { class: `band play b${b}` }, stage),
+    const who = KIDS[b - 1][+id[7] % 2], stage = gameBox();
+    main.replaceChildren(el('section', { class: `band top scene s${b} b${b}` }, el('p', { class: 'crumb' }, el('a', toLevel(b), B.name), ' / Coding mission'), el('div', { class: 'meet' }, el('img', { class: 'host', src: `art/${who}.webp`, alt: '' }), el('div', { class: 'bubble' }, el('h1', {}, m.title), el('p', { class: 'hook' }, storyOf(m)), el('div', { class: 'starts' }, voice(id, 'Read it to me'), playNow(b, stage))))),
+      trail(b, `Coding missions, ${B.name}`, 'coding missions', all, id, x => saved[x], x => MISSIONS[x].title),
+      el('section', { class: `band play b${b}` }, el('h2', { class: 'sr' }, 'The activity'), stage),
       el('section', { class: 'band' }, el('p', {}, el('b', {}, `Your computational thinking: ${SKILLS[m.skill][0].toLowerCase()}. `), SKILLS[m.skill][2]), el('p', {}, 'Same idea: ', el('a', link(m.kin), titleOf(m.kin)), ` (${ref(m.kin).band.short}). `, el('a', { href: '#code' }, 'Make your own program')), el('details', { class: 'notes' }, el('summary', {}, 'Teacher notes and answer'), printRow(id), missionNotes(id))),
       el('section', { class: `band onward b${b}` }, nxt ? el('a', { class: 'nextcard', ...link(nxt) }, el('span', { class: 'pic' }, el('img', { src: 'art/' + missionPic(nxt), alt: '', loading: 'lazy' })), el('span', {}, el('small', {}, up ? `Next level: ${BANDS[b].name}` : 'Next mission'), el('b', {}, MISSIONS[nxt].title), el('span', {}, KIND(+nxt[5])))) : el('a', { class: 'nextcard', href: '#code' }, el('span', { class: 'pic' }, el('img', { src: 'art/friends.webp', alt: '', loading: 'lazy' })), el('span', {}, el('small', {}, 'You finished every mission'), el('b', {}, 'Make your own program'))), el('p', {}, el('a', toLevel(b), `Back to all of ${B.name}`))));
     coder(stage, { id, mission: m, level: b, done: () => { if (!saved[id]) { saved[id] = 1; save(); } document.querySelector('.trail .here')?.classList.add('done'); } });
@@ -108,10 +117,10 @@
   }
 
   function lab(id) {
-    const L = LABS[id], stage = el('div', { class: 'stage' }), kin = L.kin && ACTIVITIES[L.kin] ? L.kin : ''; document.title = L.title;
+    const L = LABS[id], stage = gameBox(), kin = L.kin && ACTIVITIES[L.kin] ? L.kin : ''; document.title = L.title;
     main.replaceChildren(el('section', { class: `band top labtop b${L.b}` }, el('p', { class: 'crumb' }, el('a', toLevel(L.b), BANDS[L.b - 1].name), ` / ${L.subject}`),
-        el('div', { class: 'labhead' }, el('img', { src: `art/${id}.webp`, alt: '' }), el('div', { class: 'bubble' }, el('h1', {}, L.title), el('p', { class: 'hook' }, L.hook), voice(id, 'Read it to me')))),
-      strip(id), el('section', { class: `band play b${L.b}` }, stage),
+        el('div', { class: 'labhead' }, el('img', { src: `art/${id}.webp`, alt: '' }), el('div', { class: 'bubble' }, el('h1', {}, L.title), el('p', { class: 'hook' }, L.hook), el('div', { class: 'starts' }, voice(id, 'Read it to me'), playNow(L.b, stage))))),
+      strip(id), el('section', { class: `band play b${L.b}` }, el('h2', { class: 'sr' }, 'The activity'), stage),
       el('section', { class: 'band' }, el('div', { class: 'cols' }, el('div', { class: 'keep' }, el('h2', {}, 'What the computer did'), el('p', {}, L.how), voice(id + '-how'), CT[id] ? el('p', { class: 'thinkline' }, el('b', {}, `Your computational thinking: ${skill(id)[0].toLowerCase()}. `), CT[id][1]) : ''), el('div', {}, el('h2', {}, `In the ${L.subject} lesson`), el('p', {}, L.teach), printRow(id), kin ? el('p', {}, 'More on this idea: ', el('a', link(kin), titleOf(kin)), ` (${ref(kin).band.short})`) : ''))),
       onward(id));
     L.make(stage, () => { if (!saved[id]) { saved[id] = 1; save(); document.querySelector('.trail .here')?.classList.add('done'); } });
@@ -132,7 +141,7 @@
     const stage3 = [['Primary', [1, 2, 3]], ['Secondary', [4, 5]], ['JC', [6]]];
     main.replaceChildren(
       el('section', { class: 'hero' }, el('img', { src: 'art/hero.webp', alt: 'Aisyah points the way while Chloe repairs a friendly robot. Arjun holds arrow cards and Wei Ming brings a toolbox.', width: 1672, height: 941 }),
-        el('div', { class: 'intro' }, el('h1', {}, 'Computing for every student'), el('p', {}, 'Puzzles, code and AI projects to develop computational thinking and informatics for Primary 1 to JC 2. Free, and no experience needed.'), el('a', { class: 'btn', href: '#levels', onclick: e => { e.preventDefault(); document.getElementById('levels').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }, 'Pick your level'))),
+        el('div', { class: 'intro' }, el('h1', {}, 'Computing for every student'), el('p', {}, 'Puzzles, code and AI projects to develop computational thinking and informatics for Primary 1 to JC 2. Free, and no experience needed.'), el('a', { class: 'btn', href: '#levels', onclick: e => { e.preventDefault(); bringUp(document.getElementById('levels')); } }, 'Pick your level'))),
       el('section', { class: 'band', id: 'levels' }, el('h2', {}, 'Pick your level'), el('p', {}, 'Stay in one level and finish its path before you move up. New to computing? Start one level lower.'), el('div', { class: 'levels' }, BANDS.map((b, i) => el('article', { class: 'level-card b' + b.id }, el('a', { class: 'lead', ...toLevel(b.id), 'aria-label': b.name }, el('h3', {}, b.name.replace(/ (?=\d|to )/g, '\u00a0').replace('\u00a0', ' ')), KIDS[i].map(k => el('img', { src: `art/${k}.webp`, alt: '', loading: 'lazy' }))), live(b).map(id => el('a', { class: 'go', ...link(id) }, el('b', {}, ref(id).title), el('small', {}, `${ref(id).idea.name} · ${ACTIVITIES[id].time} min`), badge(id))), el('a', { class: 'go labs', ...toLevel(b.id) }, el('b', {}, 'Subject labs'), el('small', {}, labIds.filter(id => LABS[id].b === b.id).map(id => LABS[id].subject).join(', '))), el('a', { class: 'go labs', ...toLevel(b.id) }, el('b', {}, 'Coding missions'), el('small', {}, codeAt(b.id).map(id => MISSIONS[id].title).join(', '))), el('div', { class: 'startrow' }, el('a', { class: 'btn', ...toLevel(b.id) }, `${path(b.id).some(done) ? 'Carry on' : 'Start'}: ${b.short}`)))))),
       el('section', { class: 'band thinkband', id: 'thinking' }, el('h2', {}, 'What is computational thinking?'), el('p', { class: 'hook' }, 'It is a way to solve problems so clearly that a person or a computer could follow your plan. This site builds six of its skills. You can use them anywhere, with or without a computer.'),
         el('ul', { class: 'skills' }, Object.entries(SKILLS).map(([k, [n, , d]]) => el('li', {}, el('b', {}, n), el('span', {}, d), el('a', link(TRY[k]), `Try it: ${ref(TRY[k]).title} (${ref(TRY[k]).band.short})`))))),
@@ -243,13 +252,13 @@
   const printRow = id => { const who = learner(levelIs(id)), t = `Print this ${MISSIONS[id] ? 'mission' : isLab(id) ? 'lab' : 'lesson'}`; return self === top ? el('div', { class: 'row printrow' }, btn(t, () => printSheet(id), 'btn alt', { 'aria-label': `${t}: ${nameOf(id)}` }), btn(`Print ${who} sheet`, () => printSheet(id, true), 'btn alt', { 'aria-label': `Print ${who} sheet: ${nameOf(id)}` })) : ''; };
 
   function activity(id) {
-    const a = ACTIVITIES[id], r = ref(id), stage = el('div', { class: 'stage' });
+    const a = ACTIVITIES[id], r = ref(id), stage = gameBox();
     document.title = r.title;
     const near = d => { const n = `${r.idea.id}-${r.b + d}`; return ACTIVITIES[n] && n; }, down = near(-1), up = near(1);
     const h = host(id);
     main.replaceChildren(el('section', { class: `band top scene s${r.b} b${r.b}` }, el('p', { class: 'crumb' }, el('a', toLevel(r.b), r.band.name), ` / Big idea: ${r.idea.name}`),
-        el('div', { class: 'meet' }, el('img', { class: 'host', src: h.src, alt: h.name }), el('div', { class: 'bubble' }, el('div', { class: 'row spread' }, el('h1', {}, r.title), el('span', { id: 'stars', role: 'img', 'aria-label': `${stars(id)} of 3 stars` }, starText(id))), el('p', { class: 'hook' }, a.hook), voice(id, 'Read it to me')))),
-      strip(id), el('section', { class: `band play b${r.b}` }, stage),
+        el('div', { class: 'meet' }, el('img', { class: 'host', src: h.src, alt: h.name }), el('div', { class: 'bubble' }, el('div', { class: 'row spread' }, el('h1', {}, r.title), el('span', { id: 'stars', role: 'img', 'aria-label': `${stars(id)} of 3 stars` }, starText(id))), el('p', { class: 'hook' }, a.hook), el('div', { class: 'starts' }, voice(id, 'Read it to me'), playNow(r.b, stage))))),
+      strip(id), el('section', { class: `band play b${r.b}` }, el('h2', { class: 'sr' }, 'The activity'), stage),
       el('section', { class: 'band' }, el('div', { class: 'cols' }, el('div', {}, el('h2', {}, 'Check your thinking'), a.qs.map((q, i) => question(id, q, i))),
         el('div', { class: 'side' }, el('div', { class: 'keep' }, el('h2', {}, 'Remember'), el('p', {}, a.idea), voice(id + '-idea')), el('div', { class: 'thinkbox' }, el('h2', {}, 'Your computational thinking'), el('p', {}, el('b', {}, `${skill(id)[0]}. `), CT[id][1]), voice(id + '-ct')), el('h2', {}, 'How this idea grows'), down ? el('p', {}, 'Before this: ', el('a', link(down), ref(down).title), ` (${ref(down).band.short})`) : '', el('p', {}, a.next, up ? [' ', el('a', link(up), ref(up).title), ` (${ref(up).band.short})`] : ''), ...nearby(id), syllabus(id)))),
       el('section', { class: `band play drillband b${r.b}` }, el('h2', {}, 'Keep practising'), el('p', {}, 'Fresh puzzles that never run out. Get three right in a row, then try a harder level.'), drill([id])),
@@ -310,6 +319,19 @@
       el('section', { class: 'band tinted' }, el('h2', {}, 'Labs for other subjects'), el('p', {}, 'Each lab takes about ten minutes. Use it as a starter, then go back to your lesson.'), el('div', { class: 'levels' }, labs.map(id => el('article', { class: `lablet b${b}` }, el('a', { class: 'lablink', ...link(id) }, picture(id), el('small', {}, LABS[id].subject), el('b', {}, LABS[id].title)), el('p', {}, el('b', {}, 'In your lesson: '), LABS[id].teach), el('details', { class: 'notes' }, el('summary', {}, 'The computing in it'), labNotes(id).slice(1)), printRow(id)))),
         el('h2', {}, 'More for this level'), el('p', {}, el('a', { href: '#mix-' + b }, 'Mixed practice'), ` gives fresh puzzles from all six big ideas. `, el('a', toLevel(b), `The ${who}s’ page`), ' shows the path that they follow. ', el('a', { href: '#teachers-all' }, 'The guide for all levels'), ' shows how each big idea grows from Primary 1 to JC 2.')));
   }
+
+  // Many games draw their buttons again after a press, and the browser then forgets where the focus was. Give it to the new button with the same name,
+  // or else to the one in the same place, so that a keyboard or a screen reader can go on from there.
+  let held = null; const keysIn = stage => [...stage.querySelectorAll('button:not(:disabled),select,input,summary')], nameIn = x => x.tagName + (x.getAttribute('aria-label') || x.textContent), adrift = () => document.activeElement === document.body;
+  main.addEventListener('focusin', e => { const stage = e.target.closest('.stage'); held = stage && e.target !== stage ? { x: e.target, stage, i: keysIn(stage).indexOf(e.target) } : null; });
+  main.addEventListener('focusout', e => { const h = held; if (h && !e.relatedTarget) setTimeout(() => { if (held === h && h.x.isConnected && !h.x.disabled && adrift()) held = null; }); });
+  new MutationObserver(() => {
+    if (!held || !held.stage.isConnected) return;
+    const { x, stage } = held, all = keysIn(stage), near = list => list.sort((a, b) => Math.abs(all.indexOf(a) - held.i) - Math.abs(all.indexOf(b) - held.i))[0];
+    if (!x.isConnected) { if (adrift()) (near(all.filter(y => nameIn(y) === nameIn(x))) || near(all.filter(y => y.tagName === 'BUTTON')) || stage).focus({ preventScroll: true }); return; }
+    if (x.disabled) { held.off = true; return; }
+    held.i = all.indexOf(x); if (held.off) { held.off = false; if (adrift()) x.focus({ preventScroll: true }); }
+  }).observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
 
   function route(first) {
     const h = location.hash.slice(1);
